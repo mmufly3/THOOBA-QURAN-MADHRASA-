@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#064e3b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Thooba Madhrasa" />
+  <title>THOOBA QURAN MADHRASA</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Noto+Sans+Sinhala:wght@400;600;700&family=Noto+Sans+Tamil:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Firebase SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', 'Noto Sans Sinhala', 'Noto Sans Tamil', sans-serif;
+      background-color: #f3f6f4;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .arabic-logo-text { font-family: 'Amiri', serif; }
+    .gold-gradient { background: linear-gradient(135deg, #d4af37 0%, #f3e5ab 50%, #aa7c11 100%); }
+    .emerald-card { background: radial-gradient(circle at top right, #065f46, #022c22); }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+  </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+  <div id="app" class="flex-1 flex flex-col"></div>
+
+  <script>
+    // FIREBASE CONFIGURATION
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyCu952iio6NDep0N3Sukln-abVsjotMC0A",
+      authDomain: "thooba-quran-madhrasa.firebaseapp.com",
+      databaseURL: "https://thooba-quran-madhrasa-default-rtdb.firebaseio.com",
+      projectId: "thooba-quran-madhrasa",
+      storageBucket: "thooba-quran-madhrasa.firebasestorage.app",
+      messagingSenderId: "869138124896",
+      appId: "1:869138124896:web:0ed38f4f9d941a88237305",
+      measurementId: "G-N953ZKZD5G"
+    };
+
+    firebase.initializeApp(FIREBASE_CONFIG);
+    const db = firebase.database();
+
+    // Default Permissions Structure
+    const DEFAULT_PERMISSIONS = {
+      teacher: {
+        attendance: true,
+        lessons: true,
+        homework: true,
+        fees: false,
+        notices: true,
+        students: true
+      },
+      parent: {
+        attendance: true,
+        lessons: true,
+        homework: true,
+        fees: true,
+        notices: true
+      },
+      student: {
+        attendance: true,
+        lessons: true,
+        homework: true,
+        fees: false,
+        notices: true
+      }
+    };
+
+    // Global App State
+    let state = {
+      currentUser: JSON.parse(localStorage.getItem('thooba_user')) || null,
+      activeTab: 'dashboard',
+      selectedChildId: null, // For Parent View
+      permissions: JSON.parse(JSON.stringify(DEFAULT_PERMISSIONS)),
+      users: {},       // { id: { name, role, username, password, classType, linkedStudents: [] } }
+      attendance: {},  // { studentId: { date: 'Present' | 'Absent' } }
+      lessons: {},     // { studentId: { id: { title, progress, date, note } } }
+      homework: {},    // { studentId: { id: { title, description, dueDate, status } } }
+      fees: {},        // { studentId: { id: { month, amount, status, paidDate } } }
+      notices: {}      // { id: { title, content, date, target } }
+    };
+
+    // Initialize Default Admin if not exists
+    db.ref('users/admin_default').once('value', snap => {
+      if (!snap.exists()) {
+        db.ref('users/admin_default').set({
+          name: 'System Admin',
+          role: 'admin',
+          username: 'admin',
+          password: '123'
+        });
+      }
+    });
+
+    // Sync Data from Firebase
+    function initRealtimeSync() {
+      db.ref('permissions').on('value', snap => {
+        if (snap.exists()) {
+          state.permissions = {
+            teacher: { ...DEFAULT_PERMISSIONS.teacher, ...(snap.val().teacher || {}) },
+            parent: { ...DEFAULT_PERMISSIONS.parent, ...(snap.val().parent || {}) },
+            student: { ...DEFAULT_PERMISSIONS.student, ...(snap.val().student || {}) }
+          };
+        } else {
+          db.ref('permissions').set(DEFAULT_PERMISSIONS);
+        }
+        render();
+      });
+
+      db.ref('users').on('value', snap => {
+        state.users = snap.val() || {};
+        // Auto-select first linked child if parent is logged in
+        if (state.currentUser && state.currentUser.role === 'parent') {
+          const freshParent = state.users[state.currentUser.id];
+          if (freshParent) {
+            state.currentUser = { id: state.currentUser.id, ...freshParent };
+            const children = freshParent.linkedStudents || [];
+            if (children.length > 0 && (!state.selectedChildId || !children.includes(state.selectedChildId))) {
+              state.selectedChildId = children[0];
+            }
+          }
+        }
+        render();
+      });
+
+      db.ref('attendance').on('value', snap => { state.attendance = snap.val() || {}; render(); });
+      db.ref('lessons').on('value', snap => { state.lessons = snap.val() || {}; render(); });
+      db.ref('homework').on('value', snap => { state.homework = snap.val() || {}; render(); });
+      db.ref('fees').on('value', snap => { state.fees = snap.val() || {}; render(); });
+      db.ref('notices').on('value', snap => { state.notices = snap.val() || {}; render(); });
+    }
+
+    // Helper: Get students list
+    function getStudentsList() {
+      return Object.entries(state.users)
+        .filter(([_, u]) => u.role === 'student')
+        .map(([id, u]) => ({ id, ...u }));
+    }
+
+    // Login Handler
+    function handleLogin(e) {
+      e.preventDefault();
+      const username = document.getElementById('login-user').value.trim();
+      const password = document.getElementById('login-pass').value.trim();
+
+      const found = Object.entries(state.users).find(
+        ([_, u]) => u.username === username && u.password === password
+      );
+
+      if (found) {
+        const [id, userData] = found;
+        state.currentUser = { id, ...userData };
+        localStorage.setItem('thooba_user', JSON.stringify(state.currentUser));
+        state.activeTab = getAvailableTabs()[0] || 'notices';
+        if (userData.role === 'parent' && userData.linkedStudents && userData.linkedStudents.length > 0) {
+          state.selectedChildId = userData.linkedStudents[0];
+        }
+        render();
+      } else {
+        alert('Invalid Username or Password!');
+      }
+    }
+
+    function handleLogout() {
+      state.currentUser = null;
+      state.selectedChildId = null;
+      localStorage.removeItem('thooba_user');
+      render();
+    }
+
+    // Determine visible tabs based on Role & Admin Permissions
+    function getAvailableTabs() {
+      const role = state.currentUser?.role;
+      if (!role) return [];
+      if (role === 'admin') {
+        return ['users', 'access_control', 'attendance', 'lessons', 'homework', 'fees', 'notices'];
+      }
+      const perms = state.permissions[role] || {};
+      const allTabs = ['attendance', 'lessons', 'homework', 'fees', 'notices'];
+      if (role === 'teacher' && perms.students) {
+        allTabs.unshift('students');
+      }
+      return allTabs.filter(tab => perms[tab] === true);
+    }
+
+    // Toggle Section Access (Admin Only)
+    function togglePermission(role, section) {
+      const currentVal = state.permissions[role][section];
+      db.ref(`permissions/${role}/${section}`).set(!currentVal);
+    }
+
+    // Create New User (Teacher / Parent / Student)
+    function createUser(e) {
+      e.preventDefault();
+      const name = document.getElementById('new-name').value.trim();
+      const role = document.getElementById('new-role').value;
+      const username = document.getElementById('new-username').value.trim();
+      const password = document.getElementById('new-password').value.trim();
+      const classType = document.getElementById('new-class')?.value || 'Physical';
+
+      if (!name || !username || !password) return alert('Fill all required fields');
+
+      // Check duplicate username
+      const exists = Object.values(state.users).some(u => u.username === username);
+      if (exists) return alert('Username already exists! Choose another.');
+
+      const newRef = db.ref('users').push();
+      const userObj = { name, role, username, password };
+      if (role === 'student') userObj.classType = classType;
+      if (role === 'parent') userObj.linkedStudents = [];
+
+      newRef.set(userObj);
+      e.target.reset();
+      alert(`${role.toUpperCase()} account created successfully!`);
+    }
+
+    // Link / Unlink Child to Parent Account
+    function linkChildToParent(parentId) {
+      const selectEl = document.getElementById(`link-select-${parentId}`);
+      const studentId = selectEl.value;
+      if (!studentId) return alert('Please select a student to link.');
+
+      const parent = state.users[parentId];
+      const currentLinks = parent.linkedStudents || [];
+      if (currentLinks.includes(studentId)) {
+        return alert('This student is already linked to this parent.');
+      }
+
+      const updatedLinks = [...currentLinks, studentId];
+      db.ref(`users/${parentId}/linkedStudents`).set(updatedLinks);
+    }
+
+    function unlinkChildFromParent(parentId, studentId) {
+      if (!confirm('Remove this child from parent account?')) return;
+      const parent = state.users[parentId];
+      const updatedLinks = (parent.linkedStudents || []).filter(id => id !== studentId);
+      db.ref(`users/${parentId}/linkedStudents`).set(updatedLinks);
+    }
+
+    function deleteUser(userId) {
+      if (!confirm('Are you sure you want to delete this user?')) return;
+      db.ref(`users/${userId}`).remove();
+    }
+
+    // Record Attendance (Individual per student)
+    function saveAttendance(e) {
+      e.preventDefault();
+      const studentId = document.getElementById('att-student').value;
+      const date = document.getElementById('att-date').value;
+      const status = document.getElementById('att-status').value;
+      if (!studentId || !date) return;
+      db.ref(`attendance/${studentId}/${date}`).set(status);
+      alert('Attendance updated!');
+    }
+
+    // Record Lesson Progress (Individual per student)
+    function saveLesson(e) {
+      e.preventDefault();
+      const studentId = document.getElementById('les-student').value;
+      const title = document.getElementById('les-title').value;
+      const progress = document.getElementById('les-progress').value;
+      const note = document.getElementById('les-note').value;
+      if (!studentId || !title) return;
+      db.ref(`lessons/${studentId}`).push({
+        title, progress, note, date: new Date().toISOString().split('T')[0]
+      });
+      e.target.reset();
+      alert('Lesson added for student!');
+    }
+
+    // Record Homework (Individual per student)
+    function saveHomework(e) {
+      e.preventDefault();
+      const studentId = document.getElementById('hw-student').value;
+      const title = document.getElementById('hw-title').value;
+      const description = document.getElementById('hw-desc').value;
+      const dueDate = document.getElementById('hw-due').value;
+      if (!studentId || !title) return;
+      db.ref(`homework/${studentId}`).push({
+        title, description, dueDate, status: 'Pending'
+      });
+      e.target.reset();
+      alert('Homework assigned to student!');
+    }
+
+    function toggleHomeworkStatus(studentId, hwId, currentStatus) {
+      const next = currentStatus === 'Completed' ? 'Pending' : 'Completed';
+      db.ref(`homework/${studentId}/${hwId}/status`).set(next);
+    }
+
+    // Record Fees (Individual per student)
+    function saveFee(e) {
+      e.preventDefault();
+      const studentId = document.getElementById('fee-student').value;
+      const month = document.getElementById('fee-month').value;
+      const amount = document.getElementById('fee-amount').value;
+      const status = document.getElementById('fee-status').value;
+      if (!studentId || !month || !amount) return;
+      db.ref(`fees/${studentId}`).push({
+        month, amount, status, paidDate: status === 'Paid' ? new Date().toISOString().split('T')[0] : '-'
+      });
+      e.target.reset();
+      alert('Fee record saved!');
+    }
+
+    function toggleFeeStatus(studentId, feeId, currentStatus) {
+      const next = currentStatus === 'Paid' ? 'Unpaid' : 'Paid';
+      db.ref(`fees/${studentId}/${feeId}`).update({
+        status: next,
+        paidDate: next === 'Paid' ? new Date().toISOString().split('T')[0] : '-'
+      });
+    }
+
+    // Save Notice
+    function saveNotice(e) {
+      e.preventDefault();
+      const title = document.getElementById('not-title').value;
+      const content = document.getElementById('not-content').value;
+      if (!title || !content) return;
+      db.ref('notices').push({
+        title, content, date: new Date().toISOString().split('T')[0]
+      });
+      e.target.reset();
+    }
+
+    // =========================================================================
+    // UI RENDERING
+    // =========================================================================
+    function render() {
+      const app = document.getElementById('app');
+
+      // 1. LOGIN SCREEN
+      if (!state.currentUser) {
+        app.innerHTML = `
+          <div class="min-h-screen flex items-center justify-center p-4 emerald-card">
+            <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl p-8">
+              <div class="text-center mb-6">
+                <div class="w-16 h-16 mx-auto rounded-full gold-gradient flex items-center justify-center text-emerald-950 font-extrabold text-2xl shadow-md mb-3">
+                  TQ
+                </div>
+                <h1 class="text-2xl font-extrabold text-emerald-900">THOOBA QURAN MADHRASA</h1>
+                <p class="text-xs text-slate-500 mt-1">Admin • Teacher • Parent • Student Portal</p>
+              </div>
+              <form onsubmit="handleLogin(event)" class="space-y-4">
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Username</label>
+                  <input id="login-user" type="text" required placeholder="Enter username"
+                    class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:border-emerald-700" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Password</label>
+                  <input id="login-pass" type="password" required placeholder="Enter password"
+                    class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:border-emerald-700" />
+                </div>
+                <button type="submit"
+                  class="w-full py-3.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold shadow-lg transition">
+                  Sign In
+                </button>
+              </form>
+              <p class="text-[11px] text-center text-slate-400 mt-5">Default Admin: <b>admin</b> / <b>123</b></p>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const role = state.currentUser.role;
+      const availableTabs = getAvailableTabs();
+      if (!availableTabs.includes(state.activeTab) && availableTabs.length > 0) {
+        state.activeTab = availableTabs[0];
+      }
+
+      const tabLabels = {
+        users: '👥 Users & Parent Link',
+        access_control: '🔐 Section Access (On/Off)',
+        students: '🎓 Students',
+        attendance: '📅 Attendance',
+        lessons: '📖 Lessons',
+        homework: '📝 Homework',
+        fees: '💰 Fees (LKR)',
+        notices: '📢 Notices'
+      };
+
+      // Parent Child Selector Bar
+      let parentChildBar = '';
+      if (role === 'parent') {
+        const linkedIds = state.currentUser.linkedStudents || [];
+        if (linkedIds.length === 0) {
+          parentChildBar = `
+            <div class="bg-amber-50 border-b border-amber-200 px-4 py-3 text-center text-amber-800 text-sm font-semibold">
+              ඔබගේ ගිණුමට තවමත් දරුවන් සම්බන්ධ කර නොමැත. කරුණාකර Admin අමතන්න. (No children linked to your account yet.)
+            </div>`;
+        } else {
+          parentChildBar = `
+            <div class="bg-emerald-50 border-b border-emerald-200 px-4 py-3">
+              <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-bold uppercase text-emerald-900">Select Child (දරුවා තෝරන්න):</span>
+                <div class="flex flex-wrap gap-2">
+                  ${linkedIds.map(cid => {
+                    const child = state.users[cid];
+                    if (!child) return '';
+                    const isSelected = state.selectedChildId === cid;
+                    return `
+                      <button onclick="state.selectedChildId='${cid}'; render();"
+                        class="px-4 py-1.5 rounded-full text-sm font-bold transition ${
+                          isSelected 
+                            ? 'bg-emerald-800 text-white shadow' 
+                            : 'bg-white text-emerald-900 border border-emerald-300 hover:bg-emerald-100'
+                        }">
+                        👦 ${child.name} <span class="text-[10px] opacity-75">(${child.classType || 'Student'})</span>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      app.innerHTML = `
+        <!-- Top Header -->
+        <header class="emerald-card text-white shadow-lg sticky top-0 z-30">
+          <div class="max-w-6xl mx-auto px-4 py-3.5 flex items-center justify-between">
+            <div>
+              <h1 class="font-extrabold text-lg tracking-wide">THOOBA QURAN MADHRASA</h1>
+              <p class="text-xs text-emerald-200">
+                Welcome, <b>${state.currentUser.name}</b> 
+                <span class="ml-1 px-2 py-0.5 rounded bg-amber-400 text-emerald-950 font-bold uppercase text-[10px]">${role}</span>
+              </p>
+            </div>
+            <button onclick="handleLogout()" class="px-3.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-bold">
+              Logout
+            </button>
+          </div>
+
+          <!-- Navigation Tabs -->
+          <nav class="bg-emerald-950/60 border-t border-white/10 overflow-x-auto">
+            <div class="max-w-6xl mx-auto px-4 flex space-x-2 py-2">
+              ${availableTabs.map(tab => `
+                <button onclick="state.activeTab='${tab}'; render();"
+                  class="px-4 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition ${
+                    state.activeTab === tab 
+                      ? 'gold-gradient text-emerald-950 shadow' 
+                      : 'text-emerald-100 hover:bg-white/10'
+                  }">
+                  ${tabLabels[tab] || tab}
+                </button>
+              `).join('')}
+            </div>
+          </nav>
+        </header>
+
+        ${parentChildBar}
+
+        <!-- Main Body -->
+        <main class="flex-1 max-w-6xl w-full mx-auto p-4 md:p-6">
+          ${renderTabContent()}
+        </main>
+      `;
+    }
+
+    function renderTabContent() {
+      const role = state.currentUser.role;
+      const tab = state.activeTab;
+      const students = getStudentsList();
+
+      // Determine target student ID when viewing as Student or Parent
+      const viewStudentId = role === 'student' 
+        ? state.currentUser.id 
+        : (role === 'parent' ? state.selectedChildId : null);
+
+      if ((role === 'parent') && !viewStudentId && tab !== 'notices') {
+        return `<div class="bg-white p-8 rounded-2xl text-center text-slate-500">Please select a linked child above to view details.</div>`;
+      }
+
+      // =====================================================================
+      // TAB 1: ADMIN ACCESS CONTROL (ON / OFF PERMISSIONS)
+      // =====================================================================
+      if (tab === 'access_control' && role === 'admin') {
+        const rolesConfig = [
+          { key: 'teacher', title: '👨‍🏫 Teacher Access Permissions', sections: ['students', 'attendance', 'lessons', 'homework', 'fees', 'notices'] },
+          { key: 'parent', title: '👪 Parent Access Permissions', sections: ['attendance', 'lessons', 'homework', 'fees', 'notices'] },
+          { key: 'student', title: '🎓 Student Access Permissions', sections: ['attendance', 'lessons', 'homework', 'fees', 'notices'] }
+        ];
+
+        return `
+          <div class="space-y-6">
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+              <h2 class="text-xl font-extrabold text-emerald-900">Section Access Control (On / Off)</h2>
+              <p class="text-sm text-slate-500 mt-1">
+                Teacher, Parent සහ Student ගිණුම් වලට දිස්විය යුතු Sections මෙතැනින් ON හෝ OFF කරන්න.
+              </p>
+            </div>
+
+            <div class="grid md:grid-cols-3 gap-6">
+              ${rolesConfig.map(rc => `
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                  <div class="bg-emerald-900 text-white px-5 py-3.5 font-bold text-sm">
+                    ${rc.title}
+                  </div>
+                  <div class="p-5 divide-y divide-slate-100">
+                    ${rc.sections.map(sec => {
+                      const isOn = state.permissions[rc.key]?.[sec] === true;
+                      return `
+                        <div class="py-3 flex items-center justify-between">
+                          <span class="font-semibold text-sm capitalize text-slate-700">${sec} Section</span>
+                          <button onclick="togglePermission('${rc.key}', '${sec}')"
+                            class="w-16 py-1 rounded-full text-xs font-extrabold transition ${
+                              isOn ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-500'
+                            }">
+                            ${isOn ? 'ON' : 'OFF'}
+                          </button>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      // =====================================================================
+      // TAB 2: ADMIN USER MANAGEMENT & PARENT-CHILD LINKING
+      // =====================================================================
+      if (tab === 'users' && role === 'admin') {
+        const parents = Object.entries(state.users).filter(([_, u]) => u.role === 'parent');
+        const teachers = Object.entries(state.users).filter(([_, u]) => u.role === 'teacher');
+
+        return `
+          <div class="space-y-6">
+            <!-- Create Account Form -->
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+              <h2 class="text-lg font-extrabold text-emerald-900 mb-4">➕ Create New Account (Teacher / Parent / Student)</h2>
+              <form onsubmit="createUser(event)" class="grid sm:grid-cols-2 md:grid-cols-5 gap-3">
+                <select id="new-role" onchange="document.getElementById('new-class').style.display = this.value==='student'?'block':'none'"
+                  class="px-3 py-2.5 rounded-xl border border-slate-200 font-semibold text-sm">
+                  <option value="student">Student</option>
+                  <option value="parent">Parent</option>
+                  <option value="teacher">Teacher</option>
+                </select>
+                <input id="new-name" type="text" required placeholder="Full Name"
+                  class="px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+                <input id="new-username" type="text" required placeholder="Login Username"
+                  class="px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+                <input id="new-password" type="text" required placeholder="Login Password"
+                  class="px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+                <select id="new-class" class="px-3 py-2.5 rounded-xl border border-slate-200 text-sm">
+                  <option value="Physical Class">Physical Class</option>
+                  <option value="Online Class">Online Class</option>
+                </select>
+                <button type="submit" class="sm:col-span-2 md:col-span-5 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-sm">
+                  Create Account
+                </button>
+              </form>
+            </div>
+
+            <!-- Parent Accounts & Child Linking Section -->
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+              <h2 class="text-lg font-extrabold text-emerald-900 mb-1">👪 Parents & Linked Children (දෙමාපියන්ට දරුවන් සම්බන්ධ කිරීම)</h2>
+              <p class="text-xs text-slate-500 mb-4">එක් Parent ගිණුමකට දරුවන් කිහිප දෙනෙකු වුවද සම්බන්ධ කළ හැකිය.</p>
+              
+              <div class="grid md:grid-cols-2 gap-4">
+                ${parents.length === 0 ? '<p class="text-sm text-slate-400">No parent accounts created yet.</p>' : ''}
+                ${parents.map(([pid, p]) => {
+                  const linked = p.linkedStudents || [];
+                  return `
+                    <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/70">
+                      <div class="flex justify-between items-start mb-3">
+                        <div>
+                          <h3 class="font-bold text-emerald-950">${p.name}</h3>
+                          <p class="text-xs text-slate-500">User: <b>${p.username}</b> | Pass: <b>${p.password}</b></p>
+                        </div>
+                        <button onclick="deleteUser('${pid}')" class="text-xs text-red-600 font-bold hover:underline">Delete</button>
+                      </div>
+
+                      <!-- Linked Children Badges -->
+                      <div class="mb-3">
+                        <p class="text-[11px] font-bold uppercase text-slate-500 mb-1.5">Linked Children (${linked.length}):</p>
+                        <div class="flex flex-wrap gap-1.5">
+                          ${linked.length === 0 ? '<span class="text-xs text-slate-400">None linked</span>' : ''}
+                          ${linked.map(sid => {
+                            const st = state.users[sid];
+                            return st ? `
+                              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-900 text-xs font-bold">
+                                ${st.name}
+                                <button onclick="unlinkChildFromParent('${pid}', '${sid}')" class="text-red-600 hover:text-red-800 font-extrabold">×</button>
+                              </span>
+                            ` : '';
+                          }).join('')}
+                        </div>
+                      </div>
+
+                      <!-- Add Child Dropdown -->
+                      <div class="flex gap-2">
+                        <select id="link-select-${pid}" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white">
+                          <option value="">-- Select Student to Link --</option>
+                          ${students.map(s => `<option value="${s.id}">${s.name} (${s.classType || ''})</option>`).join('')}
+                        </select>
+                        <button onclick="linkChildToParent('${pid}')" class="px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-xs font-bold hover:bg-emerald-800">
+                          + Link Child
+                        </button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- Teachers & Students List -->
+            <div class="grid md:grid-cols-2 gap-6">
+              <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                <h3 class="font-extrabold text-emerald-900 mb-3">👨‍🏫 Teachers (${teachers.length})</h3>
+                <div class="space-y-2">
+                  ${teachers.map(([tid, t]) => `
+                    <div class="flex justify-between items-center p-3 rounded-xl bg-slate-50 border border-slate-100">
+                      <div>
+                        <p class="font-bold text-sm">${t.name}</p>
+                        <p class="text-xs text-slate-500">User: ${t.username} | Pass: ${t.password}</p>
+                      </div>
+                      <button onclick="deleteUser('${tid}')" class="text-xs text-red-600 font-bold">Delete</button>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+
+              <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                <h3 class="font-extrabold text-emerald-900 mb-3">🎓 Students (${students.length})</h3>
+                <div class="space-y-2 max-h-80 overflow-y-auto">
+                  ${students.map(s => `
+                    <div class="flex justify-between items-center p-3 rounded-xl bg-slate-50 border border-slate-100">
+                      <div>
+                        <p class="font-bold text-sm">${s.name} <span class="text-[10px] px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">${s.classType || ''}</span></p>
+                        <p class="text-xs text-slate-500">User: ${s.username} | Pass: ${s.password}</p>
+                      </div>
+                      <button onclick="deleteUser('${s.id}')" class="text-xs text-red-600 font-bold">Delete</button>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // =====================================================================
+      // TAB 3: ATTENDANCE (Separate per student)
+      // =====================================================================
+      if (tab === 'attendance') {
+        const canEdit = role === 'admin' || role === 'teacher';
+        const targetIds = canEdit ? students.map(s => s.id) : [viewStudentId];
+
+        return `
+          <div class="space-y-6">
+            ${canEdit ? `
+              <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                <h2 class="font-extrabold text-emerald-900 mb-3">Mark Student Attendance</h2>
+                <form onsubmit="saveAttendance(event)" class="grid sm:grid-cols-4 gap-3">
+                  <select id="att-student" required class="px-3 py-2.5 rounded-xl border border-slate-200 text-sm">
+                    <option value="">Select Student</option>
+                    ${students.map(s => `<option value="${s.id}">${s.name}</option>`).join('')}
+                  </select>
+                  <input id="att-date" type="date" required value="${new Date().toISOString().split('T')[0]}"
+                    class="px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+                  <select id="att-status" class="px-3 py-2.5 rounded-xl border border-slate-200 text-sm">
+                    <option value="Present">Present</option>
+                    <option value="Absent">Absent</option>
+                  </select>
+                  <button type="submit" class="py-2.5 rounded-xl bg-emerald-800 text-white font-bold text-sm">Save</button>
+                </form>
+              </div>
+            ` : ''}
+
+            ${targetIds.map(sid => {
+              const st = state.users[sid];
+              if (!st) return '';
+              const records = state.attendance[sid] || {};
+              return `
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                  <h3 class="font-extrabold text-emerald-950 mb-3">📅 Attendance Record: ${st.name}</h3>
+                  <div class="flex flex-wrap gap-2">
+                    ${Object.keys(records).length === 0 ? '<p class="text-sm text-slate-400">No attendance records yet.</p>' : ''}
+                    ${Object.entries(records).sort().reverse().map(([date, status]) => `
+                      <div class="px-3 py-2 rounded-xl border text-xs font-bold ${
+                        status === 'Present' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-red-50 border-red-200 text-red-700'
+                      }">
+                        ${date}: ${status}
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      // =====================================================================
+      // TAB 4: HOMEWORK (Separate per student)
+      // =====================================================================
+      if (tab === 'homework') {
+        const canEdit = role === 'admin' || role === 'teacher';
+        const targetIds = canEdit ? students.map(s => s.id) : [viewStudentId];
+
+        return `
+          <div class="space-y-6">
+            ${canEdit ? `
+              <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                <h2 class="font-extrabold text-emerald-900 mb-3">Assign Homework to Student</h2>
+                <form onsubmit="saveHomework(event)" class="grid sm:grid-cols-4 gap-3">
+                  <select id="hw-student" required class="px-3 py-2.5 rounded-xl border border-slate-200 text-sm">
+                    <option value="">Select Student</option>
+                    ${students.map(s => `<option value="${s.id}">${s.name}</option>`).join('')}
+                  </select>
+                  <input id="hw-title" type="text" required placeholder="Surah / Lesson Title"
+                    class="px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+                  <input id="hw-desc" type="text" placeholder="Instructions"
+                    class="px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+                  <input id="hw-due" type="date" required class="px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+                  <button type="submit" class="sm:col-span-4 py-2.5 rounded-xl bg-emerald-800 text-white font-bold text-sm">Assign Homework</button>
+                </form>
+              </div>
+            ` : ''}
+
+            ${targetIds.map(sid => {
+              const st = state.users[sid];
+              if (!st) return '';
+              const items = state.homework[sid] || {};
+              return `
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                  <h3 class="font-extrabold text-emerald-950 mb-3">📝 Homework: ${st.name}</h3>
+                  <div class="space-y-2">
+                    ${Object.keys(items).length === 0 ? '<p class="text-sm text-slate-400">No homework assigned.</p>' : ''}
+                    ${Object.entries(items).map(([hid, hw]) => `
+                      <div class="p-3.5 rounded-xl border border-slate-100 bg-slate-50 flex justify-between items-center">
+                        <div>
+                          <p class="font-bold text-sm text-slate-800">${hw.title}</p>
+                          <p class="text-xs text-slate-500">${hw.description || ''} • Due: <b>${hw.dueDate}</b></p>
+                        </div>
+                        <button ${canEdit ? `onclick="toggleHomeworkStatus('${sid}', '${hid}', '${hw.status}')"` : ''}
+                          class="px-3 py-1 rounded-full text-xs font-bold ${
+                            hw.status === 'Completed' ? 'bg-emerald-600 text-white' : 'bg-amber-200 text-amber-900'
+                          }">
+                          ${hw.status}
+                        </button>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      // =====================================================================
+      // TAB 5: LESSONS (Separate per student)
+      // =====================================================================
+      if (tab === 'lessons') {
+        const canEdit = role === 'admin' || role === 'teacher';
+        const targetIds = canEdit ? students.map(s => s.id) : [viewStudentId];
+
+        return `
+          <div class="space-y-6">
+            ${canEdit ? `
+              <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                <h2 class="font-extrabold text-emerald-900 mb-3">Add Student Lesson Progress</h2>
+                <form onsubmit="saveLesson(event)" class="grid sm:grid-cols-4 gap-3">
+                  <select id="les-student" required class="px-3 py-2.5 rounded-xl border border-slate-200 text-sm">
+                    <option value="">Select Student</option>
+                    ${students.map(s => `<option value="${s.id}">${s.name}</option>`).join('')}
+                  </select>
+                  <input id="les-title" type="text" required placeholder="Surah / Juz / Lesson"
+                    class="px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+                  <input id="les-progress" type="text" required placeholder="e.g. Ayah 1-15 Completed"
+                    class="px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+                  <input id="les-note" type="text" placeholder="Teacher Remarks"
+                    class="px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+                  <button type="submit" class="sm:col-span-4 py-2.5 rounded-xl bg-emerald-800 text-white font-bold text-sm">Save Lesson</button>
+                </form>
+              </div>
+            ` : ''}
+
+            ${targetIds.map(sid => {
+              const st = state.users[sid];
+              if (!st) return '';
+              const items = state.lessons[sid] || {};
+              return `
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                  <h3 class="font-extrabold text-emerald-950 mb-3">📖 Lesson Progress: ${st.name}</h3>
+                  <div class="space-y-2">
+                    ${Object.keys(items).length === 0 ? '<p class="text-sm text-slate-400">No lessons recorded yet.</p>' : ''}
+                    ${Object.entries(items).map(([_, les]) => `
+                      <div class="p-3.5 rounded-xl border border-slate-100 bg-slate-50">
+                        <div class="flex justify-between">
+                          <p class="font-bold text-sm text-emerald-900">${les.title}</p>
+                          <span class="text-xs text-slate-400">${les.date}</span>
+                        </div>
+                        <p class="text-xs font-semibold text-slate-700 mt-1">${les.progress}</p>
+                        ${les.note ? `<p class="text-xs text-slate-500 mt-0.5">Note: ${les.note}</p>` : ''}
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      // =====================================================================
+      // TAB 6: FEES (Separate per student in LKR)
+      // =====================================================================
+      if (tab === 'fees') {
+        const canEdit = role === 'admin' || role === 'teacher';
+        const targetIds = canEdit ? students.map(s => s.id) : [viewStudentId];
+
+        return `
+          <div class="space-y-6">
+            ${canEdit ? `
+              <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                <h2 class="font-extrabold text-emerald-900 mb-3">Add Student Fee Record (LKR)</h2>
+                <form onsubmit="saveFee(event)" class="grid sm:grid-cols-4 gap-3">
+                  <select id="fee-student" required class="px-3 py-2.5 rounded-xl border border-slate-200 text-sm">
+                    <option value="">Select Student</option>
+                    ${students.map(s => `<option value="${s.id}">${s.name}</option>`).join('')}
+                  </select>
+                  <input id="fee-month" type="text" required placeholder="Month (e.g. November 2026)"
+                    class="px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+                  <input id="fee-amount" type="number" required placeholder="Amount (LKR)"
+                    class="px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+                  <select id="fee-status" class="px-3 py-2.5 rounded-xl border border-slate-200 text-sm">
+                    <option value="Paid">Paid</option>
+                    <option value="Unpaid">Unpaid</option>
+                  </select>
+                  <button type="submit" class="sm:col-span-4 py-2.5 rounded-xl bg-emerald-800 text-white font-bold text-sm">Save Fee</button>
+                </form>
+              </div>
+            ` : ''}
+
+            ${targetIds.map(sid => {
+              const st = state.users[sid];
+              if (!st) return '';
+              const items = state.fees[sid] || {};
+              return `
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                  <h3 class="font-extrabold text-emerald-950 mb-3">💰 Fee History: ${st.name}</h3>
+                  <div class="space-y-2">
+                    ${Object.keys(items).length === 0 ? '<p class="text-sm text-slate-400">No fee records found.</p>' : ''}
+                    ${Object.entries(items).map(([fid, f]) => `
+                      <div class="p-3.5 rounded-xl border border-slate-100 bg-slate-50 flex justify-between items-center">
+                        <div>
+                          <p class="font-bold text-sm">${f.month} — LKR ${f.amount}</p>
+                          <p class="text-xs text-slate-500">Paid Date: ${f.paidDate}</p>
+                        </div>
+                        <button ${canEdit ? `onclick="toggleFeeStatus('${sid}', '${fid}', '${f.status}')"` : ''}
+                          class="px-3 py-1 rounded-full text-xs font-bold ${
+                            f.status === 'Paid' ? 'bg-emerald-600 text-white' : 'bg-red-100 text-red-700'
+                          }">
+                          ${f.status}
+                        </button>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      // =====================================================================
+      // TAB 7: NOTICES & STUDENTS LIST
+      // =====================================================================
+      if (tab === 'notices') {
+        const canEdit = role === 'admin' || role === 'teacher';
+        return `
+          <div class="space-y-6">
+            ${canEdit ? `
+              <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                <h2 class="font-extrabold text-emerald-900 mb-3">Post New Notice</h2>
+                <form onsubmit="saveNotice(event)" class="space-y-3">
+                  <input id="not-title" type="text" required placeholder="Notice Title"
+                    class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+                  <textarea id="not-content" required placeholder="Notice Details..."
+                    class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm"></textarea>
+                  <button type="submit" class="px-6 py-2.5 rounded-xl bg-emerald-800 text-white font-bold text-sm">Publish Notice</button>
+                </form>
+              </div>
+            ` : ''}
+
+            <div class="space-y-3">
+              ${Object.entries(state.notices).reverse().map(([_, n]) => `
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+                  <div class="flex justify-between items-center mb-1">
+                    <h3 class="font-bold text-emerald-950">${n.title}</h3>
+                    <span class="text-xs text-slate-400">${n.date}</span>
+                  </div>
+                  <p class="text-sm text-slate-600">${n.content}</p>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      if (tab === 'students') {
+        return `
+          <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+            <h2 class="font-extrabold text-emerald-900 mb-4">Enrolled Students (${students.length})</h2>
+            <div class="grid sm:grid-cols-2 md:grid-cols-3 gap-4">
+              ${students.map(s => `
+                <div class="p-4 rounded-xl border border-slate-200 bg-slate-50">
+                  <p class="font-bold text-emerald-950">${s.name}</p>
+                  <p class="text-xs text-emerald-700 font-semibold mt-1">${s.classType || 'Student'}</p>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      return '';
+    }
+
+    // Start Application
+    initRealtimeSync();
+    render();
+  </script>
+</body>
+</html>
