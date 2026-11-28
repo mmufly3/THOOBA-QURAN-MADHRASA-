@@ -1,0 +1,1906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>THOOBA ACADEMY — Student & Teacher Portal</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #f8fafc;
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      border: 1px solid #e2e8f0;
+    }
+    .brand-gradient {
+      background: linear-gradient(135deg, #064e3b 0%, #047857 100%);
+    }
+    .gold-accent {
+      color: #d97706;
+    }
+    .tab-active {
+      border-bottom: 3px solid #047857;
+      color: #064e3b;
+      font-weight: 700;
+    }
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- TOP NAVIGATION / ROLE SWITCHER & FIREBASE CONFIG -->
+  <header class="brand-gradient text-white shadow-lg sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-400/20 border border-amber-300/40 flex items-center justify-center text-amber-300 text-xl font-bold shadow-inner">
+          <i class="fa-solid fa-book-quran"></i>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight flex items-center gap-2">
+            THOOBA ACADEMY
+            <span class="text-[10px] uppercase tracking-widest bg-amber-400 text-emerald-950 px-2 py-0.5 rounded-full font-bold">Portal</span>
+          </h1>
+          <p class="text-xs text-emerald-100/80">Physical &amp; Online Islamic Studies Management</p>
+        </div>
+      </div>
+
+      <!-- Role Selector & Firebase Config Button -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <div class="bg-emerald-950/60 p-1 rounded-xl flex items-center border border-emerald-700/50">
+          <button onclick="switchRole('admin')" id="role-btn-admin" class="role-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 bg-white text-emerald-950 shadow">
+            <i class="fa-solid fa-shield-halved text-amber-600"></i> Admin
+          </button>
+          <button onclick="switchRole('teacher')" id="role-btn-teacher" class="role-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 text-emerald-100 hover:text-white">
+            <i class="fa-solid fa-chalkboard-user"></i> Teacher
+          </button>
+          <button onclick="switchRole('student')" id="role-btn-student" class="role-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 text-emerald-100 hover:text-white">
+            <i class="fa-solid fa-user-graduate"></i> Student
+          </button>
+          <button onclick="switchRole('parent')" id="role-btn-parent" class="role-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 text-emerald-100 hover:text-white">
+            <i class="fa-solid fa-people-roof"></i> Parent
+          </button>
+        </div>
+
+        <button onclick="openModal('firebaseModal')" title="Configure Firebase Connection" class="px-3 py-2 rounded-xl bg-emerald-800/80 hover:bg-emerald-700 border border-emerald-600 text-xs font-medium flex items-center gap-1.5 transition">
+          <span id="fb-status-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span class="hidden sm:inline" id="fb-status-text">Local Demo Mode</span>
+          <i class="fa-solid fa-gear text-emerald-200"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ACTIVE USER CONTEXT BAR (For Student / Parent Simulation or Login Selection) -->
+  <div id="context-bar" class="bg-emerald-50 border-b border-emerald-200/80 py-2.5 px-4 hidden">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3 text-sm">
+      <div class="flex items-center gap-2 text-emerald-900 font-medium">
+        <i class="fa-solid fa-circle-user text-emerald-700"></i>
+        <span id="context-label">Viewing as:</span>
+      </div>
+      <div id="context-selector-container" class="flex items-center gap-2"></div>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT CONTAINER -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- STATS OVERVIEW -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      <div class="glass-card rounded-2xl p-4 shadow-sm flex items-center gap-4">
+        <div class="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-xl">
+          <i class="fa-solid fa-users"></i>
+        </div>
+        <div>
+          <p class="text-xs font-medium text-slate-500">Total Students</p>
+          <p class="text-2xl font-extrabold text-slate-800" id="stat-students">0</p>
+        </div>
+      </div>
+      <div class="glass-card rounded-2xl p-4 shadow-sm flex items-center gap-4">
+        <div class="w-12 h-12 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-xl">
+          <i class="fa-solid fa-book-open"></i>
+        </div>
+        <div>
+          <p class="text-xs font-medium text-slate-500">Curriculum Lessons</p>
+          <p class="text-2xl font-extrabold text-slate-800" id="stat-lessons">7</p>
+        </div>
+      </div>
+      <div class="glass-card rounded-2xl p-4 shadow-sm flex items-center gap-4">
+        <div class="w-12 h-12 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center text-xl">
+          <i class="fa-solid fa-file-signature"></i>
+        </div>
+        <div>
+          <p class="text-xs font-medium text-slate-500">Active Homework</p>
+          <p class="text-2xl font-extrabold text-slate-800" id="stat-homework">0</p>
+        </div>
+      </div>
+      <div class="glass-card rounded-2xl p-4 shadow-sm flex items-center gap-4">
+        <div class="w-12 h-12 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center text-xl">
+          <i class="fa-solid fa-coins"></i>
+        </div>
+        <div>
+          <p class="text-xs font-medium text-slate-500">Fee Records (LKR)</p>
+          <p class="text-2xl font-extrabold text-slate-800" id="stat-fees">0</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- NAVIGATION TABS -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 mb-6 overflow-x-auto">
+      <nav class="flex border-b border-slate-200 px-2 min-w-max" id="main-tabs">
+        <button onclick="switchTab('students')" data-tab="students" class="tab-btn tab-active px-5 py-3.5 text-sm font-medium text-slate-600 hover:text-emerald-800 transition flex items-center gap-2">
+          <i class="fa-solid fa-user-graduate"></i> Students &amp; Parents
+        </button>
+        <button onclick="switchTab('lessons')" data-tab="lessons" class="tab-btn px-5 py-3.5 text-sm font-medium text-slate-600 hover:text-emerald-800 transition flex items-center gap-2">
+          <i class="fa-solid fa-list-ol"></i> Lessons &amp; Progress (%)
+        </button>
+        <button onclick="switchTab('homework')" data-tab="homework" class="tab-btn px-5 py-3.5 text-sm font-medium text-slate-600 hover:text-emerald-800 transition flex items-center gap-2">
+          <i class="fa-solid fa-clipboard-check"></i> Homework &amp; Submissions
+        </button>
+        <button onclick="switchTab('parentPortal')" data-tab="parentPortal" class="tab-btn px-5 py-3.5 text-sm font-medium text-slate-600 hover:text-emerald-800 transition flex items-center gap-2">
+          <i class="fa-solid fa-chart-line"></i> Parent Progress View
+        </button>
+        <button onclick="switchTab('attendanceFees')" data-tab="attendanceFees" class="tab-btn px-5 py-3.5 text-sm font-medium text-slate-600 hover:text-emerald-800 transition flex items-center gap-2">
+          <i class="fa-solid fa-calendar-check"></i> Attendance, Fees &amp; Notices
+        </button>
+      </nav>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- TAB 1: STUDENTS & PARENTS INFORMATION (WITH MOBILE NUMBER)          -->
+    <!-- =================================================================== -->
+    <section id="tab-students" class="tab-content space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="text-xl font-bold text-slate-800">Students &amp; Parent Information</h2>
+          <p class="text-sm text-slate-500">Manage Physical &amp; Online class students along with Parent Name &amp; Mobile Number.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+          <select id="filter-class-track" onchange="renderStudents()" class="px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-600 outline-none">
+            <option value="ALL">All Class Tracks</option>
+            <option value="Physical Class">Physical Class</option>
+            <option value="Online Class">Online Class</option>
+          </select>
+          <button onclick="openStudentModal()" id="btn-add-student" class="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-sm font-semibold shadow-sm flex items-center gap-2 transition">
+            <i class="fa-solid fa-plus"></i> Add Student &amp; Parent
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500 font-semibold">
+                <th class="py-3.5 px-4">Student ID &amp; Name</th>
+                <th class="py-3.5 px-4">Class Track</th>
+                <th class="py-3.5 px-4">Parent / Guardian Name</th>
+                <th class="py-3.5 px-4">Parent Mobile Number</th>
+                <th class="py-3.5 px-4">Overall Progress</th>
+                <th class="py-3.5 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="students-table-body" class="divide-y divide-slate-100 text-sm">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 2: LESSONS (ORDERED 1-7, ADMIN FULL ACCESS, TEACHER % UPDATE)   -->
+    <!-- =================================================================== -->
+    <section id="tab-lessons" class="tab-content hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Left Column: Ordered Curriculum Lessons (Admin Full Access: Add, Edit, Delete, Reorder) -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-lg font-bold text-slate-800">Academy Lessons (Ordered)</h2>
+              <p class="text-xs text-slate-500">Admin has full Add, Edit, Delete &amp; Order control.</p>
+            </div>
+            <button onclick="openLessonModal()" id="btn-add-lesson" class="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-semibold shadow-sm flex items-center gap-1.5 transition">
+              <i class="fa-solid fa-plus"></i> Add Lesson
+            </button>
+          </div>
+
+          <div id="lessons-list-container" class="space-y-2.5">
+            <!-- Ordered 1 to 7 Lessons rendered here -->
+          </div>
+        </div>
+
+        <!-- Right Column: Teacher Lesson Completion Percentage Entry -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
+              <div>
+                <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                  <i class="fa-solid fa-percent text-emerald-700"></i>
+                  Update Student Lesson Progress (%)
+                </h2>
+                <p class="text-xs text-slate-500">Teachers &amp; Admins can enter the completed percentage (0% - 100%) per lesson.</p>
+              </div>
+              <div class="w-full sm:w-64">
+                <label class="block text-[11px] font-semibold uppercase text-slate-400 mb-1">Select Student</label>
+                <select id="progress-student-select" onchange="renderStudentLessonProgressEditor()" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-emerald-600 outline-none">
+                  <!-- Populated by JS -->
+                </select>
+              </div>
+            </div>
+
+            <div id="student-progress-editor-body" class="mt-4 space-y-4">
+              <!-- Sliders and % number inputs for each ordered lesson -->
+            </div>
+
+            <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between" id="save-progress-bar">
+              <span class="text-xs text-slate-500"><i class="fa-solid fa-circle-info text-emerald-600"></i> Changes sync automatically to Parent Progress View.</span>
+              <button onclick="saveStudentLessonProgress()" class="px-5 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-sm font-semibold shadow transition flex items-center gap-2">
+                <i class="fa-solid fa-floppy-disk"></i> Save Progress (%)
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 3: HOMEWORK (ASSIGN, STUDENT FILE UPLOAD, TEACHER MARK & REMARK)-->
+    <!-- =================================================================== -->
+    <section id="tab-homework" class="tab-content hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="text-xl font-bold text-slate-800">Homework Assignments &amp; Review</h2>
+          <p class="text-sm text-slate-500">Assign homework, upload student files (Voice note, Video, PDF, Images), and mark Correct/Wrong with remarks.</p>
+        </div>
+        <button onclick="openModal('assignHomeworkModal')" id="btn-assign-hw" class="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-sm font-semibold shadow-sm flex items-center gap-2 transition">
+          <i class="fa-solid fa-plus"></i> Assign New Homework
+        </button>
+      </div>
+
+      <!-- Filter Bar -->
+      <div class="flex flex-wrap items-center gap-3 bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm">
+        <span class="text-xs font-semibold uppercase text-slate-400">Filter:</span>
+        <select id="hw-filter-student" onchange="renderHomeworkList()" class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-sm outline-none">
+          <option value="ALL">All Students</option>
+        </select>
+        <select id="hw-filter-status" onchange="renderHomeworkList()" class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-sm outline-none">
+          <option value="ALL">All Statuses</option>
+          <option value="Pending">Pending Submission</option>
+          <option value="Submitted">Submitted (Needs Review)</option>
+          <option value="Correct">Marked: Correct</option>
+          <option value="Wrong">Marked: Wrong</option>
+        </select>
+      </div>
+
+      <!-- Homework Cards Grid -->
+      <div id="homework-list-container" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 4: PARENT PROGRESS VIEW (MULTI-CHILD INDIVIDUAL % BREAKDOWN)    -->
+    <!-- =================================================================== -->
+    <section id="tab-parentPortal" class="tab-content hidden space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+            <i class="fa-solid fa-people-roof text-emerald-700"></i>
+            Parent Dashboard — Children's Lesson Progress
+          </h2>
+          <p class="text-sm text-slate-500">If a parent has 2 or 3 children enrolled, each child's lesson completion percentage is shown separately.</p>
+        </div>
+        <div class="w-full sm:w-72">
+          <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Select Parent Account / Mobile</label>
+          <select id="parent-account-select" onchange="renderParentPortal()" class="w-full px-3.5 py-2.5 bg-emerald-50 border border-emerald-200 rounded-xl text-sm font-bold text-emerald-950 outline-none focus:ring-2 focus:ring-emerald-600">
+            <!-- Populated dynamically by unique parent mobile / name -->
+          </select>
+        </div>
+      </div>
+
+      <!-- Children Cards Container -->
+      <div id="parent-children-container" class="space-y-6">
+        <!-- Individual cards for each child belonging to the selected parent -->
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 5: ATTENDANCE, FEES (LKR) & NOTICES                             -->
+    <!-- =================================================================== -->
+    <section id="tab-attendanceFees" class="tab-content hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Attendance Card -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-slate-800 flex items-center gap-2">
+              <i class="fa-solid fa-user-check text-emerald-700"></i> Quick Attendance
+            </h3>
+            <input type="date" id="attendance-date" class="text-xs border border-slate-200 rounded-lg px-2 py-1" />
+          </div>
+          <div id="attendance-list" class="space-y-2 max-h-80 overflow-y-auto"></div>
+        </div>
+
+        <!-- Fee Records (LKR) Card -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-slate-800 flex items-center gap-2">
+              <i class="fa-solid fa-money-bill-wave text-amber-600"></i> Fee Records (LKR)
+            </h3>
+            <button onclick="openModal('feeModal')" id="btn-add-fee" class="text-xs bg-amber-600 hover:bg-amber-700 text-white px-2.5 py-1.5 rounded-lg font-semibold">
+              + Add Fee
+            </button>
+          </div>
+          <div id="fees-list" class="space-y-2 max-h-80 overflow-y-auto"></div>
+        </div>
+
+        <!-- Academy Notices Card -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-slate-800 flex items-center gap-2">
+              <i class="fa-solid fa-bullhorn text-blue-600"></i> Academy Notices
+            </h3>
+            <button onclick="openModal('noticeModal')" id="btn-add-notice" class="text-xs bg-blue-600 hover:bg-blue-700 text-white px-2.5 py-1.5 rounded-lg font-semibold">
+              + Post Notice
+            </button>
+          </div>
+          <div id="notices-list" class="space-y-2.5 max-h-80 overflow-y-auto"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500">
+    THOOBA ACADEMY Management System &bull; Ready for GitHub Pages &amp; Firebase Firestore/Storage
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- MODALS                                                                -->
+  <!-- ===================================================================== -->
+
+  <!-- 1. Add/Edit Student & Parent Modal -->
+  <div id="studentModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-lg font-bold text-slate-800" id="studentModalTitle">Add Student &amp; Parent Details</h3>
+        <button onclick="closeModal('studentModal')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <form id="studentForm" onsubmit="saveStudent(event)" class="space-y-3.5">
+        <input type="hidden" id="edit-student-id" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Student Full Name *</label>
+          <input type="text" id="stu-name" required placeholder="e.g., Ayesha Zahra" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-emerald-600" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Class Track *</label>
+          <select id="stu-track" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-emerald-600">
+            <option value="Physical Class">Physical Class</option>
+            <option value="Online Class">Online Class</option>
+          </select>
+        </div>
+        <div class="pt-2 border-t border-slate-100">
+          <p class="text-xs font-bold uppercase tracking-wider text-emerald-700 mb-2">Parent / Guardian Information</p>
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Parent / Guardian Name *</label>
+              <input type="text" id="stu-parent-name" required placeholder="e.g., Mr. Mohamed Rizwan" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-emerald-600" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Parent Mobile Number *</label>
+              <input type="tel" id="stu-parent-mobile" required placeholder="e.g., 0771234567" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-emerald-600" />
+              <p class="text-[11px] text-slate-400 mt-1">Tip: Use the exact same Parent Mobile Number for siblings so all children appear together in the Parent Portal.</p>
+            </div>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3">
+          <button type="button" onclick="closeModal('studentModal')" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl">Cancel</button>
+          <button type="submit" class="px-5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold rounded-xl shadow">Save Student</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. Add/Edit Lesson Modal (Admin Full Control) -->
+  <div id="lessonModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-lg font-bold text-slate-800" id="lessonModalTitle">Add New Lesson</h3>
+        <button onclick="closeModal('lessonModal')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <form id="lessonForm" onsubmit="saveLesson(event)" class="space-y-3.5">
+        <input type="hidden" id="edit-lesson-id" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Lesson Order Number *</label>
+          <input type="number" id="lesson-order" min="1" required class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-emerald-600" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Lesson Title *</label>
+          <input type="text" id="lesson-title" required placeholder="e.g., Noorani Qaida" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-emerald-600" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Description / Syllabus Notes (Optional)</label>
+          <textarea id="lesson-desc" rows="2" placeholder="Brief description of this module..." class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-emerald-600"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-3">
+          <button type="button" onclick="closeModal('lessonModal')" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl">Cancel</button>
+          <button type="submit" class="px-5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold rounded-xl shadow">Save Lesson</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. Assign Homework Modal (Teacher / Admin) -->
+  <div id="assignHomeworkModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-lg font-bold text-slate-800">Assign Homework to Student</h3>
+        <button onclick="closeModal('assignHomeworkModal')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <form id="assignHomeworkForm" onsubmit="createHomework(event)" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Select Student *</label>
+          <select id="hw-student-select" required class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-emerald-600"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Related Lesson *</label>
+          <select id="hw-lesson-select" required class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-emerald-600"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Homework Title *</label>
+          <input type="text" id="hw-title" required placeholder="e.g., Recite Surah Al-Fatiha with Tajweed" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-emerald-600" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Instructions for Student *</label>
+          <textarea id="hw-instructions" rows="3" required placeholder="Record a voice note or upload a photo/PDF of your written exercise..." class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-emerald-600"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Due Date *</label>
+          <input type="date" id="hw-due-date" required class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-emerald-600" />
+        </div>
+        <div class="flex justify-end gap-2 pt-3">
+          <button type="button" onclick="closeModal('assignHomeworkModal')" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl">Cancel</button>
+          <button type="submit" class="px-5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold rounded-xl shadow">Assign Homework</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 4. Student Submit Homework Modal (Multi-file: Voice, Video, PDF, Images, etc.) -->
+  <div id="submitHomeworkModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-lg font-bold text-slate-800">Complete &amp; Submit Homework</h3>
+        <button onclick="closeModal('submitHomeworkModal')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <form id="submitHomeworkForm" onsubmit="submitStudentHomework(event)" class="space-y-4">
+        <input type="hidden" id="submit-hw-id" />
+        <div class="bg-emerald-50 p-3 rounded-xl border border-emerald-100">
+          <p class="text-xs font-semibold text-emerald-800" id="submit-hw-title-display"></p>
+          <p class="text-xs text-emerald-700 mt-1" id="submit-hw-desc-display"></p>
+        </div>
+
+        <!-- File Upload Dropzone -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">
+            Upload Files (Voice Note / Audio, Video, PDF, Images, Documents) *
+          </label>
+          <div class="border-2 border-dashed border-emerald-300 hover:border-emerald-500 bg-emerald-50/40 rounded-xl p-4 text-center transition cursor-pointer" onclick="document.getElementById('hw-file-input').click()">
+            <i class="fa-solid fa-cloud-arrow-up text-2xl text-emerald-600 mb-1"></i>
+            <p class="text-xs font-semibold text-slate-700">Click to select files or record voice/video</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">Supports MP3, WAV, M4A, OGG, MP4, MOV, PDF, JPG, PNG, DOC</p>
+            <input type="file" id="hw-file-input" multiple accept="audio/*,video/*,image/*,.pdf,.doc,.docx,.txt" class="hidden" onchange="handleFileSelection(event)" />
+          </div>
+
+          <!-- Optional Live Voice Recorder directly in Browser -->
+          <div class="mt-2.5 flex items-center justify-between bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+            <span class="text-xs font-medium text-slate-600"><i class="fa-solid fa-microphone text-rose-500 mr-1"></i> Or record a quick Voice Note:</span>
+            <div class="flex items-center gap-2">
+              <button type="button" id="btn-record-start" onclick="startVoiceRecording()" class="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-semibold">
+                Start Rec
+              </button>
+              <button type="button" id="btn-record-stop" onclick="stopVoiceRecording()" class="hidden px-2.5 py-1 bg-slate-800 text-white rounded-lg text-xs font-semibold animate-pulse">
+                Stop &amp; Attach
+              </button>
+            </div>
+          </div>
+
+          <!-- Selected Files Preview List -->
+          <div id="selected-files-preview" class="mt-3 space-y-2 max-h-40 overflow-y-auto"></div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Student Note (Optional)</label>
+          <textarea id="submit-hw-note" rows="2" placeholder="Add any message for your teacher..." class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-emerald-600"></textarea>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('submitHomeworkModal')" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl">Cancel</button>
+          <button type="submit" class="px-5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold rounded-xl shadow flex items-center gap-2">
+            <i class="fa-solid fa-paper-plane"></i> Submit Homework
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 5. Teacher Review Homework Modal (Correct / Wrong Mark + Remark) -->
+  <div id="reviewHomeworkModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-lg font-bold text-slate-800">Teacher Evaluation &amp; Remark</h3>
+        <button onclick="closeModal('reviewHomeworkModal')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <form id="reviewHomeworkForm" onsubmit="saveTeacherReview(event)" class="space-y-4">
+        <input type="hidden" id="review-hw-id" />
+        
+        <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2">
+          <p class="text-xs font-bold text-slate-700" id="review-hw-header"></p>
+          <p class="text-xs text-slate-600" id="review-student-note"></p>
+          <div id="review-attached-files" class="space-y-2 pt-1">
+            <!-- Attached voice notes, videos, PDFs, images previewed/playable here -->
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">Mark Result *</label>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="cursor-pointer">
+              <input type="radio" name="teacherMark" value="Correct" required class="peer sr-only" />
+              <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-emerald-600 peer-checked:bg-emerald-50 flex items-center justify-center gap-2 font-bold text-sm text-slate-600 peer-checked:text-emerald-800 transition">
+                <i class="fa-solid fa-circle-check text-emerald-600 text-lg"></i> Correct
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="teacherMark" value="Wrong" required class="peer sr-only" />
+              <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-rose-600 peer-checked:bg-rose-50 flex items-center justify-center gap-2 font-bold text-sm text-slate-600 peer-checked:text-rose-800 transition">
+                <i class="fa-solid fa-circle-xmark text-rose-600 text-lg"></i> Wrong
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Teacher's Remark / Feedback *</label>
+          <textarea id="review-teacher-remark" rows="3" required placeholder="Write feedback on pronunciation, Tajweed rules, handwriting, or corrections needed..." class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-emerald-600"></textarea>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('reviewHomeworkModal')" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl">Cancel</button>
+          <button type="submit" class="px-5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold rounded-xl shadow">Save Evaluation</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 6. Add Fee Modal -->
+  <div id="feeModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-lg font-bold text-slate-800">Record Student Fee (LKR)</h3>
+        <button onclick="closeModal('feeModal')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <form onsubmit="addFeeRecord(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Student</label>
+          <select id="fee-student-select" required class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Month</label>
+          <input type="text" id="fee-month" required placeholder="e.g., November 2026" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Amount (LKR)</label>
+          <input type="number" id="fee-amount" required placeholder="2500" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Status</label>
+          <select id="fee-status" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm">
+            <option value="Paid">Paid</option>
+            <option value="Pending">Pending</option>
+          </select>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('feeModal')" class="px-4 py-2 text-sm text-slate-600">Cancel</button>
+          <button type="submit" class="px-4 py-2 bg-amber-600 text-white text-sm font-semibold rounded-xl">Save Fee</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 7. Add Notice Modal -->
+  <div id="noticeModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-lg font-bold text-slate-800">Post Academy Notice</h3>
+        <button onclick="closeModal('noticeModal')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <form onsubmit="addNotice(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Title</label>
+          <input type="text" id="notice-title" required placeholder="e.g., Weekend Tajweed Workshop" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Message</label>
+          <textarea id="notice-body" rows="3" required class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('noticeModal')" class="px-4 py-2 text-sm text-slate-600">Cancel</button>
+          <button type="submit" class="px-4 py-2 bg-blue-600 text-white text-sm font-semibold rounded-xl">Publish</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 8. Firebase Configuration Modal -->
+  <div id="firebaseModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-lg font-bold text-slate-800">Firebase Cloud Sync Setup (Optional)</h3>
+        <button onclick="closeModal('firebaseModal')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        This file works out-of-the-box on GitHub Pages using browser storage so you can test immediately. To sync live across devices via <strong>Firebase Firestore &amp; Storage</strong>, paste your Firebase Web Config JSON below:
+      </p>
+      <textarea id="firebase-config-input" rows="6" placeholder='{
+  "apiKey": "AIzaSy...",
+  "authDomain": "thooba-academy.firebaseapp.com",
+  "projectId": "thooba-academy",
+  "storageBucket": "thooba-academy.appspot.com",
+  "messagingSenderId": "...",
+  "appId": "..."
+}' class="w-full p-3 font-mono text-xs bg-slate-50 border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-emerald-600"></textarea>
+      <div class="flex items-center justify-between pt-2">
+        <button type="button" onclick="resetDemoData()" class="text-xs text-rose-600 hover:underline font-medium">Reset Sample Demo Data</button>
+        <div class="flex gap-2">
+          <button type="button" onclick="closeModal('firebaseModal')" class="px-4 py-2 text-sm text-slate-600">Close</button>
+          <button type="button" onclick="saveFirebaseConfig()" class="px-4 py-2 bg-emerald-700 text-white text-sm font-semibold rounded-xl">Save &amp; Connect</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase Modular SDK (Loaded dynamically if config is provided) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
+
+    window.FirebaseSDK = { initializeApp, getFirestore, doc, setDoc, getDoc, getStorage, ref, uploadBytes, getDownloadURL };
+  </script>
+
+  <!-- APPLICATION LOGIC -->
+  <script>
+    // =========================================================================
+    // 1. DEFAULT DATA (ORDERED LESSONS 1-7 + SAMPLE MULTI-CHILD PARENT DATA)
+    // =========================================================================
+    const DEFAULT_LESSONS = [
+      { id: 'les_1', order: 1, title: 'Noorani Qaida', description: 'Arabic alphabet, harakat, joining letters & foundational pronunciation.' },
+      { id: 'les_2', order: 2, title: 'Tajweed', description: 'Makharij, Sifaat, Noon Sakinah, Meem Sakinah, Madd & recitation rules.' },
+      { id: 'les_3', order: 3, title: 'Quran Recitation', description: 'Fluent Nazirah recitation with proper Tajweed application.' },
+      { id: 'les_4', order: 4, title: 'Masnoon Duas', description: 'Daily authentic supplications with meaning and etiquette.' },
+      { id: 'les_5', order: 5, title: 'Tharbiyya Lessons', description: 'Islamic manners, character building, Seerah & daily Adab.' },
+      { id: 'les_6', order: 6, title: '40 Hadees Memorization', description: 'Memorization and understanding of selected 40 Prophetic traditions.' },
+      { id: 'les_7', order: 7, title: 'Hifzl (Quran Memorization)', description: 'Structured Surah memorization, Sabak, Sabak Para & Manzil revision.' }
+    ];
+
+    const DEFAULT_STUDENTS = [
+      {
+        id: 'STU-101',
+        name: 'Amina Farhan',
+        track: 'Online Class',
+        parentName: 'Mr. Mohamed Farhan',
+        parentMobile: '0771234567',
+        progress: {
+          les_1: 100,
+          les_2: 85,
+          les_3: 60,
+          les_4: 90,
+          les_5: 75,
+          les_6: 40,
+          les_7: 25
+        }
+      },
+      {
+        id: 'STU-102',
+        name: 'Yusuf Farhan',
+        track: 'Physical Class',
+        parentName: 'Mr. Mohamed Farhan',
+        parentMobile: '0771234567', // Same parent mobile to demonstrate multi-child parent view
+        progress: {
+          les_1: 90,
+          les_2: 50,
+          les_3: 20,
+          les_4: 65,
+          les_5: 60,
+          les_6: 15,
+          les_7: 10
+        }
+      },
+      {
+        id: 'STU-103',
+        name: 'Zainab Nazeer',
+        track: 'Physical Class',
+        parentName: 'Mrs. Fathima Nazeer',
+        parentMobile: '0719876543',
+        progress: {
+          les_1: 100,
+          les_2: 100,
+          les_3: 80,
+          les_4: 95,
+          les_5: 85,
+          les_6: 70,
+          les_7: 50
+        }
+      }
+    ];
+
+    const DEFAULT_HOMEWORKS = [
+      {
+        id: 'HW-001',
+        studentId: 'STU-101',
+        lessonId: 'les_2',
+        title: 'Noon Sakinah & Tanween Practice',
+        instructions: 'Recite the 6 Izhar examples and upload a clear voice note or video.',
+        dueDate: '2026-12-02',
+        status: 'Correct',
+        studentNote: 'Alhamdulillah, I recorded my recitation clearly.',
+        attachments: [
+          { name: 'izhar_recitation.mp3', type: 'audio/mp3', size: '420 KB', url: '' }
+        ],
+        teacherMark: 'Correct',
+        teacherRemark: 'MashaAllah! Very clear pronunciation from the throat letters. Keep it up!'
+      },
+      {
+        id: 'HW-002',
+        studentId: 'STU-102',
+        lessonId: 'les_1',
+        title: 'Lesson 12 - Sukoon & Qalqalah Letters',
+        instructions: 'Read page 18 and upload a voice note or photo of your marked letters.',
+        dueDate: '2026-12-03',
+        status: 'Pending',
+        studentNote: '',
+        attachments: [],
+        teacherMark: '',
+        teacherRemark: ''
+      }
+    ];
+
+    const DEFAULT_FEES = [
+      { id: 'FEE-1', studentId: 'STU-101', month: 'November 2026', amount: 2500, status: 'Paid' },
+      { id: 'FEE-2', studentId: 'STU-102', month: 'November 2026', amount: 2500, status: 'Paid' },
+      { id: 'FEE-3', studentId: 'STU-103', month: 'November 2026', amount: 2500, status: 'Pending' }
+    ];
+
+    const DEFAULT_NOTICES = [
+      { id: 'NOT-1', title: 'Monthly Hifzl & Tajweed Assessment', body: 'All Physical & Online class students should complete their assigned lesson revisions before Saturday.', date: '2026-11-28' }
+    ];
+
+    // =========================================================================
+    // 2. STATE MANAGEMENT & PERSISTENCE (LOCALSTORAGE + OPTIONAL FIREBASE)
+    // =========================================================================
+    let appState = {
+      role: 'admin', // 'admin' | 'teacher' | 'student' | 'parent'
+      activeStudentId: 'STU-101',
+      activeParentMobile: '0771234567',
+      lessons: [],
+      students: [],
+      homeworks: [],
+      fees: [],
+      notices: [],
+      attendance: {}
+    };
+
+    let db = null;
+    let storage = null;
+    let tempUploadFiles = [];
+    let mediaRecorder = null;
+    let recordedChunks = [];
+
+    function loadState() {
+      const saved = localStorage.getItem('thooba_academy_state_v2');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        appState = { ...appState, ...parsed };
+      } else {
+        appState.lessons = JSON.parse(JSON.stringify(DEFAULT_LESSONS));
+        appState.students = JSON.parse(JSON.stringify(DEFAULT_STUDENTS));
+        appState.homeworks = JSON.parse(JSON.stringify(DEFAULT_HOMEWORKS));
+        appState.fees = JSON.parse(JSON.stringify(DEFAULT_FEES));
+        appState.notices = JSON.parse(JSON.stringify(DEFAULT_NOTICES));
+        saveState();
+      }
+      initFirebaseIfConfigured();
+    }
+
+    async function saveState() {
+      localStorage.setItem('thooba_academy_state_v2', JSON.stringify(appState));
+      updateStats();
+      if (db && window.FirebaseSDK) {
+        try {
+          const { doc, setDoc } = window.FirebaseSDK;
+          await setDoc(doc(db, 'thooba_portal', 'main_state'), {
+            lessons: appState.lessons,
+            students: appState.students,
+            homeworks: appState.homeworks,
+            fees: appState.fees,
+            notices: appState.notices,
+            attendance: appState.attendance,
+            updatedAt: new Date().toISOString()
+          });
+        } catch (err) {
+          console.warn('Firebase sync warning:', err);
+        }
+      }
+    }
+
+    async function initFirebaseIfConfigured() {
+      const cfgStr = localStorage.getItem('thooba_firebase_config');
+      if (!cfgStr) return;
+      document.getElementById('firebase-config-input').value = cfgStr;
+      try {
+        const cfg = JSON.parse(cfgStr);
+        const checkSDK = setInterval(async () => {
+          if (window.FirebaseSDK) {
+            clearInterval(checkSDK);
+            const app = window.FirebaseSDK.initializeApp(cfg);
+            db = window.FirebaseSDK.getFirestore(app);
+            storage = window.FirebaseSDK.getStorage(app);
+            document.getElementById('fb-status-dot').className = 'w-2 h-2 rounded-full bg-emerald-400 animate-ping';
+            document.getElementById('fb-status-text').textContent = 'Firebase Connected';
+
+            const snap = await window.FirebaseSDK.getDoc(window.FirebaseSDK.doc(db, 'thooba_portal', 'main_state'));
+            if (snap.exists()) {
+              const cloudData = snap.data();
+              appState.lessons = cloudData.lessons || appState.lessons;
+              appState.students = cloudData.students || appState.students;
+              appState.homeworks = cloudData.homeworks || appState.homeworks;
+              appState.fees = cloudData.fees || appState.fees;
+              appState.notices = cloudData.notices || appState.notices;
+              appState.attendance = cloudData.attendance || appState.attendance;
+              localStorage.setItem('thooba_academy_state_v2', JSON.stringify(appState));
+              refreshAllViews();
+            }
+          }
+        }, 300);
+      } catch (e) {
+        console.error('Invalid Firebase config', e);
+      }
+    }
+
+    function saveFirebaseConfig() {
+      const val = document.getElementById('firebase-config-input').value.trim();
+      if (!val) {
+        localStorage.removeItem('thooba_firebase_config');
+        location.reload();
+        return;
+      }
+      try {
+        JSON.parse(val);
+        localStorage.setItem('thooba_firebase_config', val);
+        closeModal('firebaseModal');
+        initFirebaseIfConfigured();
+        alert('Firebase configuration saved!');
+      } catch (e) {
+        alert('Invalid JSON format. Please check your Firebase config.');
+      }
+    }
+
+    function resetDemoData() {
+      if (confirm('Reset all data back to default sample records?')) {
+        localStorage.removeItem('thooba_academy_state_v2');
+        location.reload();
+      }
+    }
+
+    // =========================================================================
+    // 3. ROLE SWITCHING & PERMISSION CONTROL
+    // =========================================================================
+    function switchRole(role) {
+      appState.role = role;
+
+      // Update Role Button Styles
+      document.querySelectorAll('.role-btn').forEach(btn => {
+        btn.className = 'role-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 text-emerald-100 hover:text-white';
+      });
+      const activeBtn = document.getElementById(`role-btn-${role}`);
+      if (activeBtn) {
+        activeBtn.className = 'role-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 bg-white text-emerald-950 shadow';
+      }
+
+      // Context Bar for Student / Parent simulation
+      const ctxBar = document.getElementById('context-bar');
+      const ctxLabel = document.getElementById('context-label');
+      const ctxContainer = document.getElementById('context-selector-container');
+
+      if (role === 'student') {
+        ctxBar.classList.remove('hidden');
+        ctxLabel.textContent = 'Logged in as Student:';
+        ctxContainer.innerHTML = `
+          <select onchange="appState.activeStudentId = this.value; refreshAllViews();" class="px-3 py-1 bg-white border border-emerald-300 rounded-lg text-xs font-bold text-emerald-950">
+            ${appState.students.map(s => `<option value="${s.id}" ${s.id === appState.activeStudentId ? 'selected' : ''}>${s.name} (${s.id})</option>`).join('')}
+          </select>
+        `;
+        switchTab('homework');
+      } else if (role === 'parent') {
+        ctxBar.classList.remove('hidden');
+        ctxLabel.textContent = 'Logged in as Parent:';
+        const parents = getUniqueParents();
+        ctxContainer.innerHTML = `
+          <select onchange="appState.activeParentMobile = this.value; document.getElementById('parent-account-select').value = this.value; refreshAllViews();" class="px-3 py-1 bg-white border border-emerald-300 rounded-lg text-xs font-bold text-emerald-950">
+            ${parents.map(p => `<option value="${p.mobile}" ${p.mobile === appState.activeParentMobile ? 'selected' : ''}>${p.name} (${p.mobile})</option>`).join('')}
+          </select>
+        `;
+        switchTab('parentPortal');
+      } else {
+        ctxBar.classList.add('hidden');
+      }
+
+      applyRolePermissions();
+      refreshAllViews();
+    }
+
+    function applyRolePermissions() {
+      const isAdmin = appState.role === 'admin';
+      const isTeacher = appState.role === 'teacher';
+      const canManage = isAdmin || isTeacher;
+
+      // Admin-only full access controls for Lessons (Add, Edit, Delete) & Students
+      toggleVisibility('btn-add-student', isAdmin);
+      toggleVisibility('btn-add-lesson', isAdmin);
+      toggleVisibility('btn-assign-hw', canManage);
+      toggleVisibility('btn-add-fee', isAdmin);
+      toggleVisibility('btn-add-notice', canManage);
+      toggleVisibility('save-progress-bar', canManage);
+    }
+
+    function toggleVisibility(elId, show) {
+      const el = document.getElementById(elId);
+      if (el) el.style.display = show ? '' : 'none';
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-content').forEach(sec => sec.classList.add('hidden'));
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('tab-active'));
+
+      const targetSec = document.getElementById(`tab-${tabName}`);
+      const targetBtn = document.querySelector(`.tab-btn[data-tab="${tabName}"]`);
+      if (targetSec) targetSec.classList.remove('hidden');
+      if (targetBtn) targetBtn.classList.add('tab-active');
+    }
+
+    // =========================================================================
+    // 4. STUDENTS & PARENTS (WITH MOBILE NUMBER)
+    // =========================================================================
+    function renderStudents() {
+      const tbody = document.getElementById('students-table-body');
+      const filterTrack = document.getElementById('filter-class-track').value;
+      const isAdmin = appState.role === 'admin';
+
+      const filtered = appState.students.filter(s => filterTrack === 'ALL' || s.track === filterTrack);
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400">No students found in this category.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(stu => {
+        const avg = calculateStudentOverallProgress(stu);
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-3.5 px-4">
+              <div class="font-bold text-slate-800">${stu.name}</div>
+              <div class="text-xs text-slate-400">${stu.id}</div>
+            </td>
+            <td class="py-3.5 px-4">
+              <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${stu.track === 'Online Class' ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}">
+                ${stu.track}
+              </span>
+            </td>
+            <td class="py-3.5 px-4 font-medium text-slate-700">${stu.parentName}</td>
+            <td class="py-3.5 px-4">
+              <a href="tel:${stu.parentMobile}" class="inline-flex items-center gap-1.5 text-emerald-700 font-semibold hover:underline bg-emerald-50/70 px-2.5 py-1 rounded-lg border border-emerald-100">
+                <i class="fa-solid fa-phone text-xs"></i> ${stu.parentMobile}
+              </a>
+            </td>
+            <td class="py-3.5 px-4">
+              <div class="flex items-center gap-2">
+                <div class="w-24 bg-slate-200 rounded-full h-2 overflow-hidden">
+                  <div class="bg-emerald-600 h-2 rounded-full" style="width: ${avg}%"></div>
+                </div>
+                <span class="text-xs font-bold text-slate-700">${avg}%</span>
+              </div>
+            </td>
+            <td class="py-3.5 px-4 text-right space-x-1">
+              ${isAdmin ? `
+                <button onclick="openStudentModal('${stu.id}')" title="Edit Student & Parent" class="p-2 text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition">
+                  <i class="fa-solid fa-pen-to-square"></i>
+                </button>
+                <button onclick="deleteStudent('${stu.id}')" title="Delete Student" class="p-2 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition">
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+              ` : `<span class="text-xs text-slate-400 italic">View Only</span>`}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openStudentModal(studentId = null) {
+      const form = document.getElementById('studentForm');
+      form.reset();
+      document.getElementById('edit-student-id').value = studentId || '';
+      document.getElementById('studentModalTitle').textContent = studentId ? 'Edit Student & Parent Information' : 'Add Student & Parent Details';
+
+      if (studentId) {
+        const stu = appState.students.find(s => s.id === studentId);
+        if (stu) {
+          document.getElementById('stu-name').value = stu.name;
+          document.getElementById('stu-track').value = stu.track;
+          document.getElementById('stu-parent-name').value = stu.parentName;
+          document.getElementById('stu-parent-mobile').value = stu.parentMobile;
+        }
+      }
+      openModal('studentModal');
+    }
+
+    function saveStudent(e) {
+      e.preventDefault();
+      const id = document.getElementById('edit-student-id').value;
+      const name = document.getElementById('stu-name').value.trim();
+      const track = document.getElementById('stu-track').value;
+      const parentName = document.getElementById('stu-parent-name').value.trim();
+      const parentMobile = document.getElementById('stu-parent-mobile').value.trim();
+
+      if (id) {
+        const idx = appState.students.findIndex(s => s.id === id);
+        if (idx !== -1) {
+          appState.students[idx] = { ...appState.students[idx], name, track, parentName, parentMobile };
+        }
+      } else {
+        const newId = 'STU-' + (100 + appState.students.length + Math.floor(Math.random() * 90));
+        const initProgress = {};
+        appState.lessons.forEach(l => initProgress[l.id] = 0);
+        appState.students.push({
+          id: newId,
+          name,
+          track,
+          parentName,
+          parentMobile,
+          progress: initProgress
+        });
+      }
+
+      saveState();
+      closeModal('studentModal');
+      refreshAllViews();
+    }
+
+    function deleteStudent(id) {
+      if (confirm('Delete this student record?')) {
+        appState.students = appState.students.filter(s => s.id !== id);
+        saveState();
+        refreshAllViews();
+      }
+    }
+
+    // =========================================================================
+    // 5. LESSONS (ORDERED 1-7, ADMIN FULL ACCESS, TEACHER % PROGRESS)
+    // =========================================================================
+    function getSortedLessons() {
+      return [...appState.lessons].sort((a, b) => a.order - b.order);
+    }
+
+    function renderLessons() {
+      const container = document.getElementById('lessons-list-container');
+      const isAdmin = appState.role === 'admin';
+      const sorted = getSortedLessons();
+
+      container.innerHTML = sorted.map((les, index) => `
+        <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-xs flex items-center justify-between gap-3 hover:border-emerald-300 transition">
+          <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-lg bg-emerald-700 text-white font-extrabold text-sm flex items-center justify-center shrink-0">
+              ${les.order}
+            </div>
+            <div>
+              <h4 class="font-bold text-slate-800 text-sm">${les.title}</h4>
+              ${les.description ? `<p class="text-xs text-slate-500 line-clamp-1">${les.description}</p>` : ''}
+            </div>
+          </div>
+          ${isAdmin ? `
+            <div class="flex items-center gap-1 shrink-0">
+              <button onclick="moveLessonOrder('${les.id}', -1)" ${index === 0 ? 'disabled' : ''} title="Move Up" class="p-1.5 text-slate-400 hover:text-emerald-700 disabled:opacity-30">
+                <i class="fa-solid fa-arrow-up text-xs"></i>
+              </button>
+              <button onclick="moveLessonOrder('${les.id}', 1)" ${index === sorted.length - 1 ? 'disabled' : ''} title="Move Down" class="p-1.5 text-slate-400 hover:text-emerald-700 disabled:opacity-30">
+                <i class="fa-solid fa-arrow-down text-xs"></i>
+              </button>
+              <button onclick="openLessonModal('${les.id}')" title="Edit Lesson" class="p-1.5 text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg">
+                <i class="fa-solid fa-pen text-xs"></i>
+              </button>
+              <button onclick="deleteLesson('${les.id}')" title="Delete Lesson" class="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg">
+                <i class="fa-solid fa-trash text-xs"></i>
+              </button>
+            </div>
+          ` : ''}
+        </div>
+      `).join('');
+    }
+
+    function openLessonModal(lessonId = null) {
+      if (appState.role !== 'admin') return;
+      document.getElementById('lessonForm').reset();
+      document.getElementById('edit-lesson-id').value = lessonId || '';
+      document.getElementById('lessonModalTitle').textContent = lessonId ? 'Edit Lesson' : 'Add New Lesson';
+
+      if (lessonId) {
+        const les = appState.lessons.find(l => l.id === lessonId);
+        if (les) {
+          document.getElementById('lesson-order').value = les.order;
+          document.getElementById('lesson-title').value = les.title;
+          document.getElementById('lesson-desc').value = les.description || '';
+        }
+      } else {
+        const maxOrder = appState.lessons.reduce((max, l) => Math.max(max, l.order), 0);
+        document.getElementById('lesson-order').value = maxOrder + 1;
+      }
+      openModal('lessonModal');
+    }
+
+    function saveLesson(e) {
+      e.preventDefault();
+      if (appState.role !== 'admin') return;
+
+      const id = document.getElementById('edit-lesson-id').value;
+      const order = parseInt(document.getElementById('lesson-order').value, 10);
+      const title = document.getElementById('lesson-title').value.trim();
+      const description = document.getElementById('lesson-desc').value.trim();
+
+      if (id) {
+        const idx = appState.lessons.findIndex(l => l.id === id);
+        if (idx !== -1) {
+          appState.lessons[idx] = { ...appState.lessons[idx], order, title, description };
+        }
+      } else {
+        const newId = 'les_' + Date.now();
+        appState.lessons.push({ id: newId, order, title, description });
+        appState.students.forEach(s => {
+          if (!s.progress) s.progress = {};
+          s.progress[newId] = 0;
+        });
+      }
+
+      normalizeLessonOrder();
+      saveState();
+      closeModal('lessonModal');
+      refreshAllViews();
+    }
+
+    function deleteLesson(id) {
+      if (appState.role !== 'admin') return;
+      if (confirm('Delete this lesson? Student progress for this lesson will also be removed.')) {
+        appState.lessons = appState.lessons.filter(l => l.id !== id);
+        appState.students.forEach(s => {
+          if (s.progress) delete s.progress[id];
+        });
+        normalizeLessonOrder();
+        saveState();
+        refreshAllViews();
+      }
+    }
+
+    function moveLessonOrder(id, direction) {
+      if (appState.role !== 'admin') return;
+      const sorted = getSortedLessons();
+      const idx = sorted.findIndex(l => l.id === id);
+      const swapIdx = idx + direction;
+      if (swapIdx < 0 || swapIdx >= sorted.length) return;
+
+      const tempOrder = sorted[idx].order;
+      sorted[idx].order = sorted[swapIdx].order;
+      sorted[swapIdx].order = tempOrder;
+
+      appState.lessons = sorted;
+      saveState();
+      refreshAllViews();
+    }
+
+    function normalizeLessonOrder() {
+      const sorted = getSortedLessons();
+      sorted.forEach((l, i) => l.order = i + 1);
+      appState.lessons = sorted;
+    }
+
+    // Teacher Percentage Input UI
+    function renderStudentLessonProgressEditor() {
+      const select = document.getElementById('progress-student-select');
+      const container = document.getElementById('student-progress-editor-body');
+      const studentId = select.value;
+      const stu = appState.students.find(s => s.id === studentId);
+      const canEdit = appState.role === 'admin' || appState.role === 'teacher';
+
+      if (!stu) {
+        container.innerHTML = `<p class="text-sm text-slate-400">Please add a student first.</p>`;
+        return;
+      }
+
+      const sortedLessons = getSortedLessons();
+      container.innerHTML = sortedLessons.map(les => {
+        const val = (stu.progress && stu.progress[les.id] !== undefined) ? stu.progress[les.id] : 0;
+        return `
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-sm font-bold text-slate-800">
+                <span class="text-emerald-700 mr-1">${les.order}.</span> ${les.title}
+              </span>
+              <div class="flex items-center gap-1.5">
+                <input type="number" min="0" max="100" value="${val}" ${!canEdit ? 'disabled' : ''}
+                  id="pct-num-${les.id}"
+                  oninput="syncPctInputs('${les.id}', this.value)"
+                  class="w-16 px-2 py-1 text-right font-bold text-sm bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-600 outline-none" />
+                <span class="text-xs font-bold text-slate-500">%</span>
+              </div>
+            </div>
+            <input type="range" min="0" max="100" value="${val}" ${!canEdit ? 'disabled' : ''}
+              id="pct-range-${les.id}"
+              oninput="syncPctInputs('${les.id}', this.value)"
+              class="w-full accent-emerald-700 cursor-pointer h-2 bg-slate-200 rounded-lg" />
+          </div>
+        `;
+      }).join('');
+    }
+
+    function syncPctInputs(lessonId, rawValue) {
+      let val = parseInt(rawValue, 10);
+      if (isNaN(val)) val = 0;
+      val = Math.max(0, Math.min(100, val));
+      const numEl = document.getElementById(`pct-num-${lessonId}`);
+      const rangeEl = document.getElementById(`pct-range-${lessonId}`);
+      if (numEl) numEl.value = val;
+      if (rangeEl) rangeEl.value = val;
+    }
+
+    function saveStudentLessonProgress() {
+      const studentId = document.getElementById('progress-student-select').value;
+      const stu = appState.students.find(s => s.id === studentId);
+      if (!stu) return;
+
+      if (!stu.progress) stu.progress = {};
+      getSortedLessons().forEach(les => {
+        const numEl = document.getElementById(`pct-num-${les.id}`);
+        if (numEl) {
+          stu.progress[les.id] = Math.max(0, Math.min(100, parseInt(numEl.value, 10) || 0));
+        }
+      });
+
+      saveState();
+      refreshAllViews();
+      alert(`Updated lesson completion percentages for ${stu.name}!`);
+    }
+
+    function calculateStudentOverallProgress(student) {
+      const lessons = appState.lessons;
+      if (!lessons || lessons.length === 0) return 0;
+      let total = 0;
+      lessons.forEach(l => {
+        total += (student.progress && student.progress[l.id]) ? Number(student.progress[l.id]) : 0;
+      });
+      return Math.round(total / lessons.length);
+    }
+
+    // =========================================================================
+    // 6. HOMEWORK (ASSIGN, MULTI-FILE STUDENT UPLOAD, TEACHER MARK & REMARK)
+    // =========================================================================
+    function createHomework(e) {
+      e.preventDefault();
+      const studentId = document.getElementById('hw-student-select').value;
+      const lessonId = document.getElementById('hw-lesson-select').value;
+      const title = document.getElementById('hw-title').value.trim();
+      const instructions = document.getElementById('hw-instructions').value.trim();
+      const dueDate = document.getElementById('hw-due-date').value;
+
+      const newHw = {
+        id: 'HW-' + Date.now().toString().slice(-4),
+        studentId,
+        lessonId,
+        title,
+        instructions,
+        dueDate,
+        status: 'Pending',
+        studentNote: '',
+        attachments: [],
+        teacherMark: '',
+        teacherRemark: ''
+      };
+
+      appState.homeworks.unshift(newHw);
+      saveState();
+      closeModal('assignHomeworkModal');
+      document.getElementById('assignHomeworkForm').reset();
+      refreshAllViews();
+    }
+
+    function renderHomeworkList() {
+      const container = document.getElementById('homework-list-container');
+      const filterStu = document.getElementById('hw-filter-student').value;
+      const filterStatus = document.getElementById('hw-filter-status').value;
+
+      let list = [...appState.homeworks];
+      if (appState.role === 'student') {
+        list = list.filter(h => h.studentId === appState.activeStudentId);
+      } else if (filterStu !== 'ALL') {
+        list = list.filter(h => h.studentId === filterStu);
+      }
+
+      if (filterStatus !== 'ALL') {
+        list = list.filter(h => h.status === filterStatus);
+      }
+
+      if (list.length === 0) {
+        container.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-8 text-center text-slate-400 border border-slate-200">No homework records match the current filter.</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map(hw => {
+        const stu = appState.students.find(s => s.id === hw.studentId) || { name: 'Unknown Student' };
+        const les = appState.lessons.find(l => l.id === hw.lessonId) || { title: 'General Lesson', order: '-' };
+
+        let badgeClass = 'bg-amber-100 text-amber-800';
+        let badgeIcon = 'fa-clock';
+        if (hw.status === 'Submitted') { badgeClass = 'bg-blue-100 text-blue-800'; badgeIcon = 'fa-paper-plane'; }
+        if (hw.status === 'Correct') { badgeClass = 'bg-emerald-100 text-emerald-800'; badgeIcon = 'fa-circle-check'; }
+        if (hw.status === 'Wrong') { badgeClass = 'bg-rose-100 text-rose-800'; badgeIcon = 'fa-circle-xmark'; }
+
+        const canReview = appState.role === 'teacher' || appState.role === 'admin';
+
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col justify-between space-y-4">
+            <div class="space-y-3">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">
+                    Lesson ${les.order}: ${les.title}
+                  </span>
+                  <h3 class="text-base font-bold text-slate-800 mt-1.5">${hw.title}</h3>
+                </div>
+                <span class="px-2.5 py-1 rounded-full text-xs font-bold flex items-center gap-1 shrink-0 ${badgeClass}">
+                  <i class="fa-solid ${badgeIcon}"></i> ${hw.status}
+                </span>
+              </div>
+
+              <p class="text-xs text-slate-600 leading-relaxed">${hw.instructions}</p>
+
+              <div class="flex flex-wrap items-center justify-between text-xs text-slate-500 pt-1 border-t border-slate-100">
+                <span><i class="fa-solid fa-user-graduate text-emerald-700 mr-1"></i> <strong>${stu.name}</strong></span>
+                <span><i class="fa-regular fa-calendar mr-1"></i> Due: ${hw.dueDate}</span>
+              </div>
+
+              <!-- Student Uploaded Files Section -->
+              ${hw.attachments && hw.attachments.length > 0 ? `
+                <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80 space-y-2">
+                  <p class="text-[11px] font-bold uppercase text-slate-500">Student Submission (${hw.attachments.length} file${hw.attachments.length > 1 ? 's' : ''}):</p>
+                  ${hw.studentNote ? `<p class="text-xs italic text-slate-600">"${hw.studentNote}"</p>` : ''}
+                  <div class="space-y-1.5">
+                    ${hw.attachments.map(att => renderAttachmentChip(att)).join('')}
+                  </div>
+                </div>
+              ` : ''}
+
+              <!-- Teacher Mark & Remark Box -->
+              ${hw.teacherMark ? `
+                <div class="rounded-xl p-3.5 border ${hw.teacherMark === 'Correct' ? 'bg-emerald-50/80 border-emerald-200' : 'bg-rose-50/80 border-rose-200'} space-y-1">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-extrabold uppercase tracking-wider ${hw.teacherMark === 'Correct' ? 'text-emerald-800' : 'text-rose-800'}">
+                      <i class="fa-solid ${hw.teacherMark === 'Correct' ? 'fa-check-double' : 'fa-triangle-exclamation'} mr-1"></i>
+                      Result: ${hw.teacherMark}
+                    </span>
+                  </div>
+                  <p class="text-xs font-medium text-slate-700"><strong>Teacher Remark:</strong> ${hw.teacherRemark}</p>
+                </div>
+              ` : ''}
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2">
+              <button onclick="openSubmitHomeworkModal('${hw.id}')" class="px-3.5 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-xl text-xs font-bold transition flex items-center gap-1.5">
+                <i class="fa-solid fa-upload"></i> ${hw.attachments && hw.attachments.length > 0 ? 'Re-upload Files' : 'Complete & Upload Files'}
+              </button>
+
+              ${canReview ? `
+                <button onclick="openReviewHomeworkModal('${hw.id}')" class="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-xs">
+                  <i class="fa-solid fa-marker"></i> Mark Correct / Wrong &amp; Remark
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAttachmentChip(att) {
+      let icon = 'fa-file';
+      if (att.type.startsWith('audio/')) icon = 'fa-microphone-lines text-purple-600';
+      else if (att.type.startsWith('video/')) icon = 'fa-video text-rose-600';
+      else if (att.type.startsWith('image/')) icon = 'fa-image text-blue-600';
+      else if (att.type.includes('pdf')) icon = 'fa-file-pdf text-red-600';
+
+      let mediaPreview = '';
+      if (att.dataUrl) {
+        if (att.type.startsWith('audio/')) {
+          mediaPreview = `<audio controls src="${att.dataUrl}" class="w-full h-8 mt-1.5"></audio>`;
+        } else if (att.type.startsWith('video/')) {
+          mediaPreview = `<video controls src="${att.dataUrl}" class="w-full max-h-40 rounded-lg mt-1.5"></video>`;
+        } else if (att.type.startsWith('image/')) {
+          mediaPreview = `<img src="${att.dataUrl}" alt="${att.name}" class="max-h-32 rounded-lg mt-1.5 border border-slate-200" />`;
+        } else {
+          mediaPreview = `<a href="${att.dataUrl}" download="${att.name}" class="inline-block mt-1 text-[11px] font-semibold text-emerald-700 underline">Download / View File</a>`;
+        }
+      }
+
+      return `
+        <div class="bg-white p-2 rounded-lg border border-slate-200 text-xs">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-semibold text-slate-700 truncate flex items-center gap-1.5">
+              <i class="fa-solid ${icon}"></i> ${att.name}
+            </span>
+            <span class="text-[10px] text-slate-400 shrink-0">${att.size}</span>
+          </div>
+          ${mediaPreview}
+        </div>
+      `;
+    }
+
+    function openSubmitHomeworkModal(hwId) {
+      const hw = appState.homeworks.find(h => h.id === hwId);
+      if (!hw) return;
+      tempUploadFiles = [];
+      document.getElementById('submitHomeworkForm').reset();
+      document.getElementById('submit-hw-id').value = hw.id;
+      document.getElementById('submit-hw-title-display').textContent = hw.title;
+      document.getElementById('submit-hw-desc-display').textContent = hw.instructions;
+      document.getElementById('submit-hw-note').value = hw.studentNote || '';
+      renderSelectedFilesPreview();
+      openModal('submitHomeworkModal');
+    }
+
+    function handleFileSelection(event) {
+      const files = Array.from(event.target.files);
+      files.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          tempUploadFiles.push({
+            name: file.name,
+            type: file.type || 'application/octet-stream',
+            size: Math.max(1, Math.round(file.size / 1024)) + ' KB',
+            dataUrl: e.target.result,
+            rawFile: file
+          });
+          renderSelectedFilesPreview();
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function startVoiceRecording() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        recordedChunks = [];
+        mediaRecorder = new MediaRecorder(stream);
+        mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recordedChunks.push(e.data); };
+        mediaRecorder.onstop = () => {
+          const blob = new Blob(recordedChunks, { type: 'audio/webm' });
+          const reader = new FileReader();
+          reader.onload = e => {
+            tempUploadFiles.push({
+              name: `VoiceNote_${new Date().toLocaleTimeString().replace(/:/g, '-')}.webm`,
+              type: 'audio/webm',
+              size: Math.max(1, Math.round(blob.size / 1024)) + ' KB',
+              dataUrl: e.target.result
+            });
+            renderSelectedFilesPreview();
+          };
+          reader.readAsDataURL(blob);
+          stream.getTracks().forEach(t => t.stop());
+        };
+        mediaRecorder.start();
+        document.getElementById('btn-record-start').classList.add('hidden');
+        document.getElementById('btn-record-stop').classList.remove('hidden');
+      } catch (err) {
+        alert('Microphone access denied or unavailable in this browser. You can still upload audio/video/PDF/image files using the upload box above.');
+      }
+    }
+
+    function stopVoiceRecording() {
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        mediaRecorder.stop();
+      }
+      document.getElementById('btn-record-stop').classList.add('hidden');
+      document.getElementById('btn-record-start').classList.remove('hidden');
+    }
+
+    function renderSelectedFilesPreview() {
+      const container = document.getElementById('selected-files-preview');
+      if (tempUploadFiles.length === 0) {
+        container.innerHTML = '';
+        return;
+      }
+      container.innerHTML = tempUploadFiles.map((f, i) => `
+        <div class="flex items-center justify-between bg-slate-100 px-3 py-2 rounded-lg text-xs">
+          <span class="font-medium text-slate-700 truncate">${f.name} (${f.size})</span>
+          <button type="button" onclick="tempUploadFiles.splice(${i}, 1); renderSelectedFilesPreview();" class="text-rose-600 hover:text-rose-800 font-bold ml-2">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+      `).join('');
+    }
+
+    async function submitStudentHomework(e) {
+      e.preventDefault();
+      const hwId = document.getElementById('submit-hw-id').value;
+      const hw = appState.homeworks.find(h => h.id === hwId);
+      if (!hw) return;
+
+      if (tempUploadFiles.length === 0 && (!hw.attachments || hw.attachments.length === 0)) {
+        alert('Please attach at least one file (voice note, video, PDF, or image) to complete the homework.');
+        return;
+      }
+
+      // If Firebase Storage is configured, upload files to cloud
+      if (storage && window.FirebaseSDK && tempUploadFiles.length > 0) {
+        const { ref, uploadBytes, getDownloadURL } = window.FirebaseSDK;
+        for (let item of tempUploadFiles) {
+          if (item.rawFile) {
+            try {
+              const storageRef = ref(storage, `homeworks/${hwId}/${Date.now()}_${item.name}`);
+              await uploadBytes(storageRef, item.rawFile);
+              item.dataUrl = await getDownloadURL(storageRef);
+            } catch (err) {
+              console.warn('Storage upload fallback to local DataURL:', err);
+            }
+          }
+          delete item.rawFile;
+        }
+      } else {
+        tempUploadFiles.forEach(item => delete item.rawFile);
+      }
+
+      if (tempUploadFiles.length > 0) {
+        hw.attachments = [...(hw.attachments || []), ...tempUploadFiles];
+      }
+      hw.studentNote = document.getElementById('submit-hw-note').value.trim();
+      hw.status = 'Submitted';
+
+      saveState();
+      closeModal('submitHomeworkModal');
+      refreshAllViews();
+    }
+
+    function openReviewHomeworkModal(hwId) {
+      const hw = appState.homeworks.find(h => h.id === hwId);
+      if (!hw) return;
+      const stu = appState.students.find(s => s.id === hw.studentId) || { name: 'Student' };
+
+      document.getElementById('reviewHomeworkForm').reset();
+      document.getElementById('review-hw-id').value = hw.id;
+      document.getElementById('review-hw-header').textContent = `${stu.name} — ${hw.title}`;
+      document.getElementById('review-student-note').textContent = hw.studentNote ? `Student Note: "${hw.studentNote}"` : 'No written note provided.';
+      document.getElementById('review-teacher-remark').value = hw.teacherRemark || '';
+
+      if (hw.teacherMark) {
+        const radio = document.querySelector(`input[name="teacherMark"][value="${hw.teacherMark}"]`);
+        if (radio) radio.checked = true;
+      }
+
+      const filesDiv = document.getElementById('review-attached-files');
+      if (hw.attachments && hw.attachments.length > 0) {
+        filesDiv.innerHTML = hw.attachments.map(att => renderAttachmentChip(att)).join('');
+      } else {
+        filesDiv.innerHTML = `<p class="text-xs text-amber-700 italic">No files uploaded by student yet.</p>`;
+      }
+
+      openModal('reviewHomeworkModal');
+    }
+
+    function saveTeacherReview(e) {
+      e.preventDefault();
+      const hwId = document.getElementById('review-hw-id').value;
+      const hw = appState.homeworks.find(h => h.id === hwId);
+      if (!hw) return;
+
+      const selectedMark = document.querySelector('input[name="teacherMark"]:checked');
+      if (!selectedMark) {
+        alert('Please select Correct or Wrong.');
+        return;
+      }
+
+      hw.teacherMark = selectedMark.value;
+      hw.status = selectedMark.value; // 'Correct' or 'Wrong'
+      hw.teacherRemark = document.getElementById('review-teacher-remark').value.trim();
+
+      saveState();
+      closeModal('reviewHomeworkModal');
+      refreshAllViews();
+    }
+
+    // =========================================================================
+    // 7. PARENT PROGRESS PORTAL (INDIVIDUAL PROGRESS % FOR 2-3+ CHILDREN)
+    // =========================================================================
+    function getUniqueParents() {
+      const map = new Map();
+      appState.students.forEach(s => {
+        const key = s.parentMobile.trim();
+        if (!map.has(key)) {
+          map.set(key, { name: s.parentName, mobile: key, children: [] });
+        }
+        map.get(key).children.push(s);
+      });
+      return Array.from(map.values());
+    }
+
+    function renderParentPortal() {
+      const select = document.getElementById('parent-account-select');
+      const container = document.getElementById('parent-children-container');
+      const parents = getUniqueParents();
+
+      if (parents.length === 0) {
+        select.innerHTML = '';
+        container.innerHTML = `<div class="bg-white p-8 rounded-2xl text-center text-slate-400">No parent records available.</div>`;
+        return;
+      }
+
+      const currentVal = select.value || appState.activeParentMobile || parents[0].mobile;
+      select.innerHTML = parents.map(p => `
+        <option value="${p.mobile}" ${p.mobile === currentVal ? 'selected' : ''}>
+          ${p.name} (${p.mobile}) — ${p.children.length} Child${p.children.length > 1 ? 'ren' : ''}
+        </option>
+      `).join('');
+
+      const selectedParent = parents.find(p => p.mobile === select.value) || parents[0];
+      appState.activeParentMobile = selectedParent.mobile;
+
+      const sortedLessons = getSortedLessons();
+
+      container.innerHTML = `
+        <div class="flex items-center justify-between px-1">
+          <p class="text-sm font-semibold text-slate-600">
+            Showing <span class="text-emerald-800 font-bold">${selectedParent.children.length}</span> enrolled student(s) under <strong>${selectedParent.name}</strong> (<span class="text-emerald-700">${selectedParent.mobile}</span>)
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 ${selectedParent.children.length > 1 ? 'lg:grid-cols-2' : ''} gap-6">
+          ${selectedParent.children.map((child, idx) => {
+            const overall = calculateStudentOverallProgress(child);
+            const childHws = appState.homeworks.filter(h => h.studentId === child.id);
+            return `
+              <div class="bg-white rounded-2xl border-2 border-emerald-100 shadow-sm overflow-hidden">
+                <!-- Child Header -->
+                <div class="brand-gradient text-white p-5 flex items-center justify-between gap-4">
+                  <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-white/15 flex items-center justify-center font-extrabold text-lg text-amber-300">
+                      #${idx + 1}
+                    </div>
+                    <div>
+                      <h3 class="text-lg font-extrabold">${child.name}</h3>
+                      <p class="text-xs text-emerald-100">${child.id} &bull; ${child.track}</p>
+                    </div>
+                  </div>
+                  <div class="text-right">
+                    <span class="text-[11px] uppercase tracking-wider text-emerald-200 block">Overall Completion</span>
+                    <span class="text-2xl font-extrabold text-amber-300">${overall}%</span>
+                  </div>
+                </div>
+
+                <!-- Individual Lesson Percentages -->
+                <div class="p-5 space-y-3.5">
+                  <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Lesson-by-Lesson Progress</h4>
+                  ${sortedLessons.map(les => {
+                    const pct = (child.progress && child.progress[les.id] !== undefined) ? child.progress[les.id] : 0;
+                    let barColor = 'bg-amber-500';
+                    if (pct >= 80) barColor = 'bg-emerald-600';
+                    else if (pct >= 40) barColor = 'bg-blue-600';
+
+                    return `
+                      <div class="space-y-1">
+                        <div class="flex items-center justify-between text-xs">
+                          <span class="font-bold text-slate-700">${les.order}. ${les.title}</span>
+                          <span class="font-extrabold ${pct === 100 ? 'text-emerald-700' : 'text-slate-800'}">${pct}%</span>
+                        </div>
+                        <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden border border-slate-200/60">
+                          <div class="${barColor} h-2.5 rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+
+                  <!-- Recent Homework Feedback Summary for this Child -->
+                  <div class="pt-4 mt-4 border-t border-slate-100">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Recent Homework Evaluations</h4>
+                    ${childHws.length === 0 ? `<p class="text-xs text-slate-400 italic">No homework assigned yet.</p>` : `
+                      <div class="space-y-2">
+                        ${childHws.slice(0, 3).map(h => `
+                          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70 text-xs flex items-start justify-between gap-2">
+                            <div>
+                              <p class="font-bold text-slate-700">${h.title}</p>
+                              ${h.teacherRemark ? `<p class="text-slate-500 mt-0.5">Remark: ${h.teacherRemark}</p>` : ''}
+                            </div>
+                            <span class="px-2 py-0.5 rounded-full font-bold text-[10px] shrink-0 ${
+                              h.status === 'Correct' ? 'bg-emerald-100 text-emerald-800' :
+                              h.status === 'Wrong' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'
+                            }">${h.status}</span>
+                          </div>
+                        `).join('')}
+                      </div>
+                    `}
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 8. ATTENDANCE, FEES (LKR) & NOTICES
+    // =========================================================================
+    function renderAttendanceFeesNotices() {
+      const dateInput = document.getElementById('attendance-date');
+      if (!dateInput.value) dateInput.value = new Date().toISOString().split('T')[0];
+      const dateKey = dateInput.value;
+      const dayRecords = appState.attendance[dateKey] || {};
+
+      document.getElementById('attendance-list').innerHTML = appState.students.map(s => {
+        const status = dayRecords[s.id] || 'Present';
+        return `
+          <div class="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl border border-slate-200/70 text-xs">
+            <span class="font-bold text-slate-700">${s.name}</span>
+            <button onclick="toggleAttendance('${dateKey}', '${s.id}')" class="px-2.5 py-1 rounded-lg font-bold ${status === 'Present' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+              ${status}
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('fees-list').innerHTML = appState.fees.map(f => {
+        const stu = appState.students.find(s => s.id === f.studentId) || { name: f.studentId };
+        return `
+          <div class="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl border border-slate-200/70 text-xs">
+            <div>
+              <p class="font-bold text-slate-800">${stu.name}</p>
+              <p class="text-slate-500">${f.month} &bull; <strong>LKR ${Number(f.amount).toLocaleString()}</strong></p>
+            </div>
+            <span class="px-2 py-0.5 rounded-full font-bold ${f.status === 'Paid' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+              ${f.status}
+            </span>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('notices-list').innerHTML = appState.notices.map(n => `
+        <div class="p-3 bg-blue-50/50 rounded-xl border border-blue-100 text-xs space-y-1">
+          <div class="flex justify-between font-bold text-blue-950">
+            <span>${n.title}</span>
+            <span class="text-[10px] text-slate-400">${n.date}</span>
+          </div>
+          <p class="text-slate-600">${n.body}</p>
+        </div>
+      `).join('');
+    }
+
+    function toggleAttendance(dateKey, studentId) {
+      if (!appState.attendance[dateKey]) appState.attendance[dateKey] = {};
+      const curr = appState.attendance[dateKey][studentId] || 'Present';
+      appState.attendance[dateKey][studentId] = curr === 'Present' ? 'Absent' : 'Present';
+      saveState();
+      renderAttendanceFeesNotices();
+    }
+
+    function addFeeRecord(e) {
+      e.preventDefault();
+      appState.fees.unshift({
+        id: 'FEE-' + Date.now(),
+        studentId: document.getElementById('fee-student-select').value,
+        month: document.getElementById('fee-month').value,
+        amount: document.getElementById('fee-amount').value,
+        status: document.getElementById('fee-status').value
+      });
+      saveState();
+      closeModal('feeModal');
+      refreshAllViews();
+    }
+
+    function addNotice(e) {
+      e.preventDefault();
+      appState.notices.unshift({
+        id: 'NOT-' + Date.now(),
+        title: document.getElementById('notice-title').value,
+        body: document.getElementById('notice-body').value,
+        date: new Date().toISOString().split('T')[0]
+      });
+      saveState();
+      closeModal('noticeModal');
+      refreshAllViews();
+    }
+
+    // =========================================================================
+    // 9. HELPERS & INITIALIZATION
+    // =========================================================================
+    function populateDropdowns() {
+      const stuOptions = appState.students.map(s => `<option value="${s.id}">${s.name} (${s.track})</option>`).join('');
+      const lesOptions = getSortedLessons().map(l => `<option value="${l.id}">${l.order}. ${l.title}</option>`).join('');
+
+      const progressStuSel = document.getElementById('progress-student-select');
+      const prevProgressStu = progressStuSel.value;
+      progressStuSel.innerHTML = stuOptions;
+      if (prevProgressStu && appState.students.some(s => s.id === prevProgressStu)) {
+        progressStuSel.value = prevProgressStu;
+      }
+
+      document.getElementById('hw-student-select').innerHTML = stuOptions;
+      document.getElementById('fee-student-select').innerHTML = stuOptions;
+      document.getElementById('hw-lesson-select').innerHTML = lesOptions;
+
+      const hwFilterStu = document.getElementById('hw-filter-student');
+      const prevFilter = hwFilterStu.value;
+      hwFilterStu.innerHTML = `<option value="ALL">All Students</option>` + stuOptions;
+      if (prevFilter) hwFilterStu.value = prevFilter;
+    }
+
+    function updateStats() {
+      document.getElementById('stat-students').textContent = appState.students.length;
+      document.getElementById('stat-lessons').textContent = appState.lessons.length;
+      document.getElementById('stat-homework').textContent = appState.homeworks.length;
+      const totalLkr = appState.fees.filter(f => f.status === 'Paid').reduce((sum, f) => sum + Number(f.amount || 0), 0);
+      document.getElementById('stat-fees').textContent = totalLkr.toLocaleString();
+    }
+
+    function openModal(id) {
+      const m = document.getElementById(id);
+      if (m) {
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      }
+    }
+
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      if (m) {
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      }
+    }
+
+    function refreshAllViews() {
+      populateDropdowns();
+      renderStudents();
+      renderLessons();
+      renderStudentLessonProgressEditor();
+      renderHomeworkList();
+      renderParentPortal();
+      renderAttendanceFeesNotices();
+      updateStats();
+    }
+
+    // Boot Application
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      applyRolePermissions();
+      refreshAllViews();
+    });
+  </script>
+</body>
+</html>
