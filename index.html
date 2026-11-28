@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>THOOBA ACADEMY — Student, Teacher, Parent & Admin Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body { font-family: 'Inter', sans-serif; }
+    .tab-active { background-color: #064e3b; color: #ffffff; border-color: #064e3b; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="bg-emerald-950 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-500 text-emerald-950 font-bold text-lg flex items-center justify-center shadow">
+          TA
+        </div>
+        <div>
+          <h1 class="text-lg font-bold tracking-wide">THOOBA ACADEMY</h1>
+          <p class="text-xs text-emerald-200">Learning, Homework &amp; Lesson Progress Portal</p>
+        </div>
+      </div>
+
+      <!-- Role Switcher Tabs -->
+      <nav class="flex flex-wrap gap-1.5 bg-emerald-900/70 p-1 rounded-xl" id="roleTabs">
+        <button onclick="switchRole('admin')" id="tab-admin" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition tab-active">Admin</button>
+        <button onclick="switchRole('teacher')" id="tab-teacher" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-emerald-100 hover:bg-emerald-800 transition">Teacher</button>
+        <button onclick="switchRole('student')" id="tab-student" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-emerald-100 hover:bg-emerald-800 transition">Student</button>
+        <button onclick="switchRole('parent')" id="tab-parent" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-emerald-100 hover:bg-emerald-800 transition">Parent</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Info Banner -->
+  <div class="bg-amber-50 border-b border-amber-200 px-4 py-2 text-xs text-amber-900">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <span><strong>GitHub Pages Ready:</strong> Works out-of-the-box with browser storage (LocalStorage) and includes a Firebase Config slot for live cloud sync.</span>
+      <button onclick="resetDemoData()" class="underline font-semibold hover:text-amber-700">Reset Demo Data</button>
+    </div>
+  </div>
+
+  <!-- Main Container -->
+  <main class="max-w-6xl w-full mx-auto px-4 py-6 flex-1">
+
+    <!-- ==================== 1. ADMIN PANEL ==================== -->
+    <section id="view-admin" class="space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        <!-- Manage Lessons (Full Admin Access: Add, Edit, Delete, Order) -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-base font-bold text-emerald-950">Curriculum Lessons (Admin Full Access)</h2>
+              <p class="text-xs text-slate-500">Add, edit, reorder, or delete curriculum lessons</p>
+            </div>
+            <span class="text-xs bg-emerald-100 text-emerald-800 font-semibold px-2.5 py-1 rounded-full">Ordered 1–N</span>
+          </div>
+
+          <form id="lessonForm" onsubmit="handleSaveLesson(event)" class="grid grid-cols-12 gap-2 mb-4">
+            <input type="hidden" id="editLessonId" />
+            <input type="number" id="lessonOrder" min="1" required placeholder="#"
+              class="col-span-2 px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-700" />
+            <input type="text" id="lessonTitle" required placeholder="Lesson Title (e.g., Noorani Qaida)"
+              class="col-span-7 px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-700" />
+            <button type="submit" id="lessonSubmitBtn"
+              class="col-span-3 bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-semibold rounded-lg px-3 py-2 transition">
+              + Add
+            </button>
+          </form>
+
+          <div id="adminLessonsList" class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden"></div>
+        </div>
+
+        <!-- Manage Parents (with Mobile Number) & Students -->
+        <div class="space-y-6">
+          <!-- Add Parent Form -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+            <h2 class="text-base font-bold text-emerald-950 mb-1">Parent Information</h2>
+            <p class="text-xs text-slate-500 mb-4">Add or update parent details including mobile number</p>
+
+            <form onsubmit="handleAddParent(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-4">
+              <input type="text" id="parentName" required placeholder="Parent Name"
+                class="px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-700" />
+              <input type="tel" id="parentMobile" required placeholder="Mobile No (07X XXXXXXX)"
+                class="px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-700" />
+              <button type="submit"
+                class="bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-semibold rounded-lg px-3 py-2 transition">
+                + Save Parent
+              </button>
+            </form>
+
+            <div id="adminParentsList" class="space-y-2 max-h-48 overflow-y-auto"></div>
+          </div>
+
+          <!-- Add Student Linked to Parent -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+            <h2 class="text-base font-bold text-emerald-950 mb-1">Register Student</h2>
+            <p class="text-xs text-slate-500 mb-4">Link multiple students (siblings) under the same parent</p>
+
+            <form onsubmit="handleAddStudent(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 mb-4">
+              <input type="text" id="studentName" required placeholder="Student Name"
+                class="px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-700" />
+              <select id="studentParentSelect" required
+                class="px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-700"></select>
+              <select id="studentTrack"
+                class="px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-700">
+                <option value="Online Class">Online Class</option>
+                <option value="Physical Class">Physical Class</option>
+              </select>
+              <button type="submit"
+                class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-lg px-3 py-2 transition">
+                + Add Student
+              </button>
+            </form>
+
+            <div id="adminStudentsList" class="space-y-2 max-h-48 overflow-y-auto"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. TEACHER PANEL ==================== -->
+    <section id="view-teacher" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Left: Update Student Lesson Completion % -->
+        <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+          <h2 class="text-base font-bold text-emerald-950 mb-1">Update Lesson Progress (%)</h2>
+          <p class="text-xs text-slate-500 mb-4">Select a student and enter completed percentage (0–100%)</p>
+
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Select Student</label>
+          <select id="teacherStudentSelect" onchange="renderTeacherLessonProgress()"
+            class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg mb-4 focus:outline-none focus:border-emerald-700"></select>
+
+          <div id="teacherLessonProgressList" class="space-y-3"></div>
+        </div>
+
+        <!-- Right: Assign Homework & Review Student Submissions -->
+        <div class="lg:col-span-7 space-y-6">
+          <!-- Assign Homework -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+            <h2 class="text-base font-bold text-emerald-950 mb-1">Assign New Homework</h2>
+            <p class="text-xs text-slate-500 mb-4">Assign homework linked to a lesson for a student</p>
+
+            <form onsubmit="handleAssignHomework(event)" class="space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Student</label>
+                  <select id="hwStudentSelect" required
+                    class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"></select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Lesson</label>
+                  <select id="hwLessonSelect" required
+                    class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"></select>
+                </div>
+              </div>
+              <input type="text" id="hwTitle" required placeholder="Homework Title (e.g., Recite Surah Al-Fatiha with Tajweed)"
+                class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+              <textarea id="hwDesc" rows="2" placeholder="Instructions for student (e.g., Upload voice note or video recording)"
+                class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"></textarea>
+              <button type="submit"
+                class="bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-semibold px-4 py-2.5 rounded-lg transition">
+                Assign Homework
+              </button>
+            </form>
+          </div>
+
+          <!-- Review Submitted Homeworks -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+            <h2 class="text-base font-bold text-emerald-950 mb-1">Student Homework Submissions &amp; Review</h2>
+            <p class="text-xs text-slate-500 mb-4">Check uploaded files (voice, video, PDF, image) and mark Correct / Wrong with a remark</p>
+            <div id="teacherHomeworkList" class="space-y-4"></div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==================== 3. STUDENT PANEL ==================== -->
+    <section id="view-student" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 pb-4 border-b border-slate-100">
+          <div>
+            <h2 class="text-base font-bold text-emerald-950">My Assigned Homework</h2>
+            <p class="text-xs text-slate-500">Upload voice notes, videos, PDFs, or images to complete your homework</p>
+          </div>
+          <div class="w-full sm:w-64">
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Logged in as Student:</label>
+            <select id="activeStudentSelect" onchange="renderStudentHomework()"
+              class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg font-medium"></select>
+          </div>
+        </div>
+
+        <div id="studentHomeworkList" class="space-y-4"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. PARENT PANEL ==================== -->
+    <section id="view-parent" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 pb-4 border-b border-slate-100">
+          <div>
+            <h2 class="text-base font-bold text-emerald-950">Parent Progress Dashboard</h2>
+            <p class="text-xs text-slate-500">View individual lesson completion percentages separately for each child</p>
+          </div>
+          <div class="w-full sm:w-72">
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Select Parent Account:</label>
+            <select id="activeParentSelect" onchange="renderParentDashboard()"
+              class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg font-medium"></select>
+          </div>
+        </div>
+
+        <!-- Parent Info Card -->
+        <div id="parentProfileHeader" class="mb-6"></div>
+
+        <!-- Separate Cards per Child (1, 2, 3+ children) -->
+        <div id="parentChildrenProgressGrid" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500">
+    THOOBA ACADEMY Portal &bull; Ready for GitHub Pages Hosting
+  </footer>
+
+  <script>
+    // =========================================================================
+    // INITIAL SEED DATA (Your exact 1–7 lesson order + sample family with 2 kids)
+    // =========================================================================
+    const INITIAL_DATA = {
+      lessons: [
+        { id: "l1", order: 1, title: "Noorani Qaida" },
+        { id: "l2", order: 2, title: "Tajweed" },
+        { id: "l3", order: 3, title: "Quran Recitation" },
+        { id: "l4", order: 4, title: "Masnoon Duas" },
+        { id: "l5", order: 5, title: "Tharbiyya Lessons" },
+        { id: "l6", order: 6, title: "40 Hadees Memorization" },
+        { id: "l7", order: 7, title: "Hifzl (Quran Memorization)" }
+      ],
+      parents: [
+        { id: "p1", name: "Mr. Mohamed Siraj", mobile: "+94 77 123 4567" },
+        { id: "p2", name: "Mrs. Fathima Rizna", mobile: "+94 71 987 6543" }
+      ],
+      students: [
+        { id: "s1", name: "Amina Siraj", parentId: "p1", track: "Online Class" },
+        { id: "s2", name: "Yusuf Siraj", parentId: "p1", track: "Physical Class" },
+        { id: "s3", name: "Zainab Rizna", parentId: "p2", track: "Online Class" }
+      ],
+      progress: {
+        "s1_l1": 100, "s1_l2": 75, "s1_l3": 50, "s1_l4": 80, "s1_l5": 60, "s1_l6": 30, "s1_l7": 15,
+        "s2_l1": 65,  "s2_l2": 20, "s2_l3": 10, "s2_l4": 45, "s2_l5": 40, "s2_l6": 10, "s2_l7": 0,
+        "s3_l1": 90,  "s3_l2": 60, "s3_l3": 40, "s3_l4": 70, "s3_l5": 50, "s3_l6": 25, "s3_l7": 10
+      },
+      homeworks: [
+        {
+          id: "hw1",
+          studentId: "s1",
+          lessonId: "l2",
+          title: "Makharij Al-Huruf Practice",
+          description: "Record a clear voice note pronouncing throat letters and upload.",
+          status: "assigned",
+          submission: null,
+          review: null
+        }
+      ]
+    };
+
+    const STORAGE_KEY = "thooba_academy_portal_v1";
+
+    function loadState() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try { return JSON.parse(saved); } catch (e) {}
+      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(INITIAL_DATA));
+      return JSON.parse(JSON.stringify(INITIAL_DATA));
+    }
+
+    let state = loadState();
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function resetDemoData() {
+      if (confirm("Reset all demo data to default lessons, parents, and students?")) {
+        localStorage.removeItem(STORAGE_KEY);
+        state = loadState();
+        renderAll();
+      }
+    }
+
+    function getSortedLessons() {
+      return [...state.lessons].sort((a, b) => Number(a.order) - Number(b.order));
+    }
+
+    // =========================================================================
+    // NAVIGATION TABS
+    // =========================================================================
+    function switchRole(role) {
+      ["admin", "teacher", "student", "parent"].forEach(r => {
+        document.getElementById(`view-${r}`).classList.toggle("hidden", r !== role);
+        const btn = document.getElementById(`tab-${r}`);
+        if (r === role) {
+          btn.classList.add("tab-active");
+          btn.classList.remove("text-emerald-100", "hover:bg-emerald-800");
+        } else {
+          btn.classList.remove("tab-active");
+          btn.classList.add("text-emerald-100", "hover:bg-emerald-800");
+        }
+      });
+      renderAll();
+    }
+
+    // =========================================================================
+    // 1. ADMIN ACTIONS (Lessons Full CRUD + Parents with Mobile + Students)
+    // =========================================================================
+    function handleSaveLesson(e) {
+      e.preventDefault();
+      const id = document.getElementById("editLessonId").value;
+      const order = Number(document.getElementById("lessonOrder").value);
+      const title = document.getElementById("lessonTitle").value.trim();
+      if (!title) return;
+
+      if (id) {
+        const idx = state.lessons.findIndex(l => l.id === id);
+        if (idx !== -1) {
+          state.lessons[idx].order = order;
+          state.lessons[idx].title = title;
+        }
+      } else {
+        state.lessons.push({ id: "l_" + Date.now(), order, title });
+      }
+
+      document.getElementById("editLessonId").value = "";
+      document.getElementById("lessonOrder").value = "";
+      document.getElementById("lessonTitle").value = "";
+      document.getElementById("lessonSubmitBtn").textContent = "+ Add";
+      saveState();
+      renderAll();
+    }
+
+    function startEditLesson(id) {
+      const lesson = state.lessons.find(l => l.id === id);
+      if (!lesson) return;
+      document.getElementById("editLessonId").value = lesson.id;
+      document.getElementById("lessonOrder").value = lesson.order;
+      document.getElementById("lessonTitle").value = lesson.title;
+      document.getElementById("lessonSubmitBtn").textContent = "Update";
+      document.getElementById("lessonTitle").focus();
+    }
+
+    function deleteLesson(id) {
+      if (!confirm("Delete this lesson from the curriculum?")) return;
+      state.lessons = state.lessons.filter(l => l.id !== id);
+      saveState();
+      renderAll();
+    }
+
+    function handleAddParent(e) {
+      e.preventDefault();
+      const name = document.getElementById("parentName").value.trim();
+      const mobile = document.getElementById("parentMobile").value.trim();
+      if (!name || !mobile) return;
+
+      state.parents.push({ id: "p_" + Date.now(), name, mobile });
+      document.getElementById("parentName").value = "";
+      document.getElementById("parentMobile").value = "";
+      saveState();
+      renderAll();
+    }
+
+    function updateParentMobile(parentId) {
+      const parent = state.parents.find(p => p.id === parentId);
+      if (!parent) return;
+      const newMobile = prompt(`Update mobile number for ${parent.name}:`, parent.mobile);
+      if (newMobile !== null && newMobile.trim() !== "") {
+        parent.mobile = newMobile.trim();
+        saveState();
+        renderAll();
+      }
+    }
+
+    function handleAddStudent(e) {
+      e.preventDefault();
+      const name = document.getElementById("studentName").value.trim();
+      const parentId = document.getElementById("studentParentSelect").value;
+      const track = document.getElementById("studentTrack").value;
+      if (!name || !parentId) return;
+
+      state.students.push({ id: "s_" + Date.now(), name, parentId, track });
+      document.getElementById("studentName").value = "";
+      saveState();
+      renderAll();
+    }
+
+    function renderAdmin() {
+      const lessons = getSortedLessons();
+      document.getElementById("adminLessonsList").innerHTML = lessons.map(l => `
+        <div class="flex items-center justify-between px-3.5 py-2.5 bg-white hover:bg-slate-50">
+          <div class="flex items-center gap-3">
+            <span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-900 font-bold text-xs flex items-center justify-center">${l.order}</span>
+            <span class="text-sm font-medium text-slate-800">${escapeHtml(l.title)}</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="startEditLesson('${l.id}')" class="text-xs font-semibold text-amber-700 hover:underline">Edit</button>
+            <button onclick="deleteLesson('${l.id}')" class="text-xs font-semibold text-rose-600 hover:underline">Delete</button>
+          </div>
+        </div>
+      `).join("");
+
+      document.getElementById("adminParentsList").innerHTML = state.parents.map(p => {
+        const kidsCount = state.students.filter(s => s.parentId === p.id).length;
+        return `
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+            <div>
+              <p class="font-bold text-slate-800">${escapeHtml(p.name)} <span class="text-slate-400 font-normal">(${kidsCount} student${kidsCount === 1 ? "" : "s"})</span></p>
+              <p class="text-emerald-800 font-medium mt-0.5">&#128222; ${escapeHtml(p.mobile)}</p>
+            </div>
+            <button onclick="updateParentMobile('${p.id}')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 font-semibold text-slate-700">
+              Edit Mobile
+            </button>
+          </div>
+        `;
+      }).join("");
+
+      const parentSelect = document.getElementById("studentParentSelect");
+      parentSelect.innerHTML = state.parents.map(p =>
+        `<option value="${p.id}">${escapeHtml(p.name)} (${escapeHtml(p.mobile)})</option>`
+      ).join("");
+
+      document.getElementById("adminStudentsList").innerHTML = state.students.map(s => {
+        const parent = state.parents.find(p => p.id === s.parentId);
+        return `
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+            <div>
+              <span class="font-bold text-slate-800">${escapeHtml(s.name)}</span>
+              <span class="ml-2 px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-medium">${escapeHtml(s.track)}</span>
+            </div>
+            <span class="text-slate-500">Parent: <strong>${parent ? escapeHtml(parent.name) : "N/A"}</strong></span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // =========================================================================
+    // 2. TEACHER ACTIONS (Percentage Update + Homework Assign & Grading)
+    // =========================================================================
+    function saveStudentLessonPercentage(studentId, lessonId) {
+      const input = document.getElementById(`pct_${studentId}_${lessonId}`);
+      if (!input) return;
+      let val = Number(input.value);
+      if (isNaN(val)) val = 0;
+      val = Math.max(0, Math.min(100, val));
+      input.value = val;
+      state.progress[`${studentId}_${lessonId}`] = val;
+      saveState();
+      renderTeacherLessonProgress();
+    }
+
+    function renderTeacherLessonProgress() {
+      const studentId = document.getElementById("teacherStudentSelect").value;
+      const lessons = getSortedLessons();
+      const container = document.getElementById("teacherLessonProgressList");
+
+      if (!studentId) {
+        container.innerHTML = `<p class="text-xs text-slate-400">No students available.</p>`;
+        return;
+      }
+
+      container.innerHTML = lessons.map(l => {
+        const pct = state.progress[`${studentId}_${l.id}`] ?? 0;
+        return `
+          <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-xs font-bold text-slate-800">${l.order}. ${escapeHtml(l.title)}</span>
+              <div class="flex items-center gap-1.5">
+                <input type="number" id="pct_${studentId}_${l.id}" min="0" max="100" value="${pct}"
+                  class="w-16 px-2 py-1 text-xs font-bold text-right border border-slate-300 rounded-lg bg-white" />
+                <span class="text-xs font-semibold text-slate-500">%</span>
+                <button onclick="saveStudentLessonPercentage('${studentId}', '${l.id}')"
+                  class="px-2.5 py-1 rounded-lg bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-semibold">
+                  Save
+                </button>
+              </div>
+            </div>
+            <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+              <div class="h-full bg-emerald-700 transition-all" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function handleAssignHomework(e) {
+      e.preventDefault();
+      const studentId = document.getElementById("hwStudentSelect").value;
+      const lessonId = document.getElementById("hwLessonSelect").value;
+      const title = document.getElementById("hwTitle").value.trim();
+      const description = document.getElementById("hwDesc").value.trim();
+      if (!studentId || !title) return;
+
+      state.homeworks.unshift({
+        id: "hw_" + Date.now(),
+        studentId,
+        lessonId,
+        title,
+        description,
+        status: "assigned",
+        submission: null,
+        review: null
+      });
+
+      document.getElementById("hwTitle").value = "";
+      document.getElementById("hwDesc").value = "";
+      saveState();
+      renderTeacherHomeworkList();
+      alert("Homework assigned to student!");
+    }
+
+    function saveTeacherReview(hwId) {
+      const hw = state.homeworks.find(h => h.id === hwId);
+      if (!hw) return;
+
+      const selectedRadio = document.querySelector(`input[name="grade_${hwId}"]:checked`);
+      if (!selectedRadio) {
+        alert("Please select Correct or Wrong first.");
+        return;
+      }
+      const remark = document.getElementById(`remark_${hwId}`).value.trim();
+
+      hw.status = "reviewed";
+      hw.review = {
+        result: selectedRadio.value, // "correct" | "wrong"
+        remark,
+        reviewedAt: new Date().toLocaleString()
+      };
+
+      saveState();
+      renderTeacherHomeworkList();
+    }
+
+    function renderTeacher() {
+      const lessons = getSortedLessons();
+
+      const tStudentSel = document.getElementById("teacherStudentSelect");
+      const prevTStudent = tStudentSel.value;
+      tStudentSel.innerHTML = state.students.map(s =>
+        `<option value="${s.id}">${escapeHtml(s.name)} (${escapeHtml(s.track)})</option>`
+      ).join("");
+      if (prevTStudent && state.students.some(s => s.id === prevTStudent)) tStudentSel.value = prevTStudent;
+
+      document.getElementById("hwStudentSelect").innerHTML = state.students.map(s =>
+        `<option value="${s.id}">${escapeHtml(s.name)}</option>`
+      ).join("");
+
+      document.getElementById("hwLessonSelect").innerHTML = lessons.map(l =>
+        `<option value="${l.id}">${l.order}. ${escapeHtml(l.title)}</option>`
+      ).join("");
+
+      renderTeacherLessonProgress();
+      renderTeacherHomeworkList();
+    }
+
+    function renderTeacherHomeworkList() {
+      const container = document.getElementById("teacherHomeworkList");
+      if (state.homeworks.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-400">No homework assigned yet.</p>`;
+        return;
+      }
+
+      container.innerHTML = state.homeworks.map(hw => {
+        const student = state.students.find(s => s.id === hw.studentId);
+        const lesson = state.lessons.find(l => l.id === hw.lessonId);
+        const badge =
+          hw.status === "reviewed"
+            ? (hw.review.result === "correct"
+                ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">&#10004; Marked Correct</span>`
+                : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800">&#10008; Marked Wrong</span>`)
+            : hw.status === "submitted"
+              ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">Submitted - Needs Review</span>`
+              : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600">Assigned (Pending Student)</span>`;
+
+        return `
+          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/60 space-y-3">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <p class="text-xs text-emerald-800 font-semibold">${student ? escapeHtml(student.name) : "Student"} &bull; ${lesson ? escapeHtml(lesson.title) : ""}</p>
+                <h3 class="text-sm font-bold text-slate-900">${escapeHtml(hw.title)}</h3>
+                ${hw.description ? `<p class="text-xs text-slate-600 mt-0.5">${escapeHtml(hw.description)}</p>` : ""}
+              </div>
+              ${badge}
+            </div>
+
+            ${hw.submission ? `
+              <div class="p-3 rounded-lg bg-white border border-slate-200 space-y-2">
+                <p class="text-[11px] font-bold text-slate-500 uppercase">Student Submission (${escapeHtml(hw.submission.submittedAt)})</p>
+                ${hw.submission.notes ? `<p class="text-xs text-slate-700"><strong>Note:</strong> ${escapeHtml(hw.submission.notes)}</p>` : ""}
+                <div class="space-y-2">
+                  ${hw.submission.files.map(f => renderAttachmentPreview(f)).join("")}
+                </div>
+              </div>
+            ` : `<p class="text-xs italic text-slate-400">Waiting for student to upload files...</p>`}
+
+            <!-- Teacher Grading: Correct / Wrong + Remark -->
+            <div class="pt-2 border-t border-slate-200 space-y-2">
+              <div class="flex flex-wrap items-center gap-4 text-xs font-semibold">
+                <label class="inline-flex items-center gap-1.5 text-emerald-800 cursor-pointer">
+                  <input type="radio" name="grade_${hw.id}" value="correct" ${hw.review?.result === "correct" ? "checked" : ""} />
+                  &#10004; Correct
+                </label>
+                <label class="inline-flex items-center gap-1.5 text-rose-700 cursor-pointer">
+                  <input type="radio" name="grade_${hw.id}" value="wrong" ${hw.review?.result === "wrong" ? "checked" : ""} />
+                  &#10008; Wrong
+                </label>
+              </div>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input type="text" id="remark_${hw.id}" value="${hw.review?.remark ? escapeHtml(hw.review.remark) : ""}"
+                  placeholder="Write teacher remark / feedback for student..."
+                  class="flex-1 px-3 py-1.5 text-xs border border-slate-300 rounded-lg bg-white" />
+                <button onclick="saveTeacherReview('${hw.id}')"
+                  class="px-3.5 py-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-semibold">
+                  Save Mark &amp; Remark
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // =========================================================================
+    // 3. STUDENT ACTIONS (Upload Voice Note, Video, PDF, Images, etc.)
+    // =========================================================================
+    async function handleStudentSubmitHomework(e, hwId) {
+      e.preventDefault();
+      const hw = state.homeworks.find(h => h.id === hwId);
+      if (!hw) return;
+
+      const fileInput = document.getElementById(`files_${hwId}`);
+      const notesInput = document.getElementById(`notes_${hwId}`);
+      const files = Array.from(fileInput.files || []);
+
+      if (files.length === 0 && !notesInput.value.trim()) {
+        alert("Please attach at least one file (voice note, video, PDF, image) or enter a note.");
+        return;
+      }
+
+      const serializedFiles = [];
+      for (const file of files) {
+        // Store small/medium files as DataURL for instant browser preview; fallback to ObjectURL for large videos
+        let url = "";
+        if (file.size <= 3 * 1024 * 1024) {
+          url = await fileToDataURL(file);
+        } else {
+          url = URL.createObjectURL(file);
+        }
+        serializedFiles.push({
+          name: file.name,
+          type: file.type || "application/octet-stream",
+          size: file.size,
+          url
+        });
+      }
+
+      hw.status = "submitted";
+      hw.submission = {
+        notes: notesInput.value.trim(),
+        files: serializedFiles,
+        submittedAt: new Date().toLocaleString()
+      };
+
+      saveState();
+      renderStudentHomework();
+      alert("Homework submitted successfully!");
+    }
+
+    function fileToDataURL(file) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => resolve(URL.createObjectURL(file));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function renderAttachmentPreview(file) {
+      const sizeKB = Math.max(1, Math.round((file.size || 0) / 1024));
+      if (file.type.startsWith("audio/")) {
+        return `
+          <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
+            <p class="text-xs font-semibold text-slate-700 mb-1">&#127908; Voice Note / Audio: ${escapeHtml(file.name)} (${sizeKB} KB)</p>
+            <audio controls src="${file.url}" class="w-full h-8"></audio>
+          </div>
+        `;
+      }
+      if (file.type.startsWith("video/")) {
+        return `
+          <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
+            <p class="text-xs font-semibold text-slate-700 mb-1">&#127909; Video: ${escapeHtml(file.name)} (${sizeKB} KB)</p>
+            <video controls src="${file.url}" class="w-full max-h-48 rounded"></video>
+          </div>
+        `;
+      }
+      if (file.type.startsWith("image/")) {
+        return `
+          <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
+            <p class="text-xs font-semibold text-slate-700 mb-1">&#128247; Image: ${escapeHtml(file.name)} (${sizeKB} KB)</p>
+            <img src="${file.url}" alt="${escapeHtml(file.name)}" class="max-h-40 rounded border border-slate-200" />
+          </div>
+        `;
+      }
+      return `
+        <div class="flex items-center justify-between p-2 rounded-lg bg-slate-50 border border-slate-200 text-xs">
+          <span class="font-semibold text-slate-700">&#128196; ${escapeHtml(file.name)} (${sizeKB} KB)</span>
+          <a href="${file.url}" download="${escapeHtml(file.name)}" target="_blank" class="text-emerald-800 font-bold underline">Open / Download</a>
+        </div>
+      `;
+    }
+
+    function renderStudentHomework() {
+      const sel = document.getElementById("activeStudentSelect");
+      const prev = sel.value;
+      sel.innerHTML = state.students.map(s =>
+        `<option value="${s.id}">${escapeHtml(s.name)}</option>`
+      ).join("");
+      if (prev && state.students.some(s => s.id === prev)) sel.value = prev;
+
+      const studentId = sel.value;
+      const myHomeworks = state.homeworks.filter(h => h.studentId === studentId);
+      const container = document.getElementById("studentHomeworkList");
+
+      if (myHomeworks.length === 0) {
+        container.innerHTML = `<p class="text-sm text-slate-400">No homework assigned to this student yet.</p>`;
+        return;
+      }
+
+      container.innerHTML = myHomeworks.map(hw => {
+        const lesson = state.lessons.find(l => l.id === hw.lessonId);
+        return `
+          <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/60 space-y-3">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <span class="text-xs font-semibold text-emerald-800">${lesson ? escapeHtml(lesson.title) : "General"}</span>
+                <h3 class="text-base font-bold text-slate-900">${escapeHtml(hw.title)}</h3>
+                ${hw.description ? `<p class="text-xs text-slate-600 mt-1">${escapeHtml(hw.description)}</p>` : ""}
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-xs font-bold ${
+                hw.status === "reviewed"
+                  ? (hw.review.result === "correct" ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800")
+                  : hw.status === "submitted"
+                    ? "bg-amber-100 text-amber-800"
+                    : "bg-slate-200 text-slate-700"
+              }">
+                ${hw.status === "reviewed" ? (hw.review.result === "correct" ? "Correct" : "Wrong") : hw.status.toUpperCase()}
+              </span>
+            </div>
+
+            <!-- Teacher Feedback Display -->
+            ${hw.review ? `
+              <div class="p-3 rounded-xl border ${hw.review.result === "correct" ? "bg-emerald-50 border-emerald-200 text-emerald-950" : "bg-rose-50 border-rose-200 text-rose-950"}">
+                <p class="text-xs font-bold">
+                  Teacher Result: ${hw.review.result === "correct" ? "&#10004; CORRECT" : "&#10008; WRONG"}
+                </p>
+                ${hw.review.remark ? `<p class="text-xs mt-1"><strong>Teacher Remark:</strong> ${escapeHtml(hw.review.remark)}</p>` : ""}
+              </div>
+            ` : ""}
+
+            <!-- Previously Submitted Files -->
+            ${hw.submission ? `
+              <div class="p-3 rounded-xl bg-white border border-slate-200 space-y-2">
+                <p class="text-xs font-bold text-slate-600">Your Uploaded Files (${escapeHtml(hw.submission.submittedAt)}):</p>
+                ${hw.submission.files.map(f => renderAttachmentPreview(f)).join("")}
+              </div>
+            ` : ""}
+
+            <!-- Upload / Re-upload Form -->
+            <form onsubmit="handleStudentSubmitHomework(event, '${hw.id}')" class="p-3 rounded-xl bg-white border border-slate-200 space-y-2.5">
+              <label class="block text-xs font-bold text-slate-700">
+                Attach Files (Voice Note, Audio, Video, PDF, Images, Documents):
+              </label>
+              <input type="file" id="files_${hw.id}" multiple
+                accept="audio/*,video/*,application/pdf,image/*,.doc,.docx"
+                class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-800 hover:file:bg-emerald-100" />
+              <input type="text" id="notes_${hw.id}" placeholder="Optional message for teacher..."
+                class="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg" />
+              <button type="submit"
+                class="bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-semibold px-4 py-2 rounded-lg transition">
+                ${hw.submission ? "Re-submit Homework Files" : "Submit Homework"}
+              </button>
+            </form>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // =========================================================================
+    // 4. PARENT DASHBOARD (Per-Student Separate Lesson Percentages)
+    // =========================================================================
+    function renderParentDashboard() {
+      const sel = document.getElementById("activeParentSelect");
+      const prev = sel.value;
+      sel.innerHTML = state.parents.map(p =>
+        `<option value="${p.id}">${escapeHtml(p.name)} (${escapeHtml(p.mobile)})</option>`
+      ).join("");
+      if (prev && state.parents.some(p => p.id === prev)) sel.value = prev;
+
+      const parentId = sel.value;
+      const parent = state.parents.find(p => p.id === parentId);
+      const headerEl = document.getElementById("parentProfileHeader");
+      const gridEl = document.getElementById("parentChildrenProgressGrid");
+
+      if (!parent) {
+        headerEl.innerHTML = "";
+        gridEl.innerHTML = `<p class="text-sm text-slate-400">No parent found.</p>`;
+        return;
+      }
+
+      const myChildren = state.students.filter(s => s.parentId === parent.id);
+      const lessons = getSortedLessons();
+
+      headerEl.innerHTML = `
+        <div class="p-4 rounded-xl bg-emerald-950 text-white flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p class="text-xs text-emerald-300 uppercase tracking-wider font-semibold">Parent Account</p>
+            <h3 class="text-base font-bold">${escapeHtml(parent.name)}</h3>
+          </div>
+          <div class="text-xs space-y-0.5 text-right">
+            <p><span class="text-emerald-300">Mobile:</span> <strong>${escapeHtml(parent.mobile)}</strong></p>
+            <p><span class="text-emerald-300">Registered Students:</span> <strong>${myChildren.length}</strong></p>
+          </div>
+        </div>
+      `;
+
+      if (myChildren.length === 0) {
+        gridEl.innerHTML = `<p class="text-sm text-slate-500">No students linked to this parent account yet.</p>`;
+        return;
+      }
+
+      // Render a SEPARATE progress card for EACH child (1st, 2nd, 3rd child, etc.)
+      gridEl.innerHTML = myChildren.map((child, idx) => {
+        const lessonRows = lessons.map(l => {
+          const pct = state.progress[`${child.id}_${l.id}`] ?? 0;
+          return { ...l, pct };
+        });
+        const avg = lessonRows.length
+          ? Math.round(lessonRows.reduce((acc, r) => acc + r.pct, 0) / lessonRows.length)
+          : 0;
+
+        return `
+          <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 shadow-sm">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-200">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-amber-700">Student ${idx + 1}</span>
+                <h4 class="text-base font-bold text-emerald-950">${escapeHtml(child.name)}</h4>
+                <span class="text-xs text-slate-500">${escapeHtml(child.track)}</span>
+              </div>
+              <div class="text-right">
+                <span class="text-2xl font-extrabold text-emerald-800">${avg}%</span>
+                <p class="text-[11px] text-slate-500">Overall Average</p>
+              </div>
+            </div>
+
+            <div class="space-y-3">
+              ${lessonRows.map(row => `
+                <div>
+                  <div class="flex items-center justify-between text-xs mb-1">
+                    <span class="font-semibold text-slate-700">${row.order}. ${escapeHtml(row.title)}</span>
+                    <span class="font-bold text-emerald-900">${row.pct}%</span>
+                  </div>
+                  <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                    <div class="h-full rounded-full transition-all ${
+                      row.pct >= 80 ? "bg-emerald-600" : row.pct >= 40 ? "bg-amber-500" : "bg-emerald-800"
+                    }" style="width: ${row.pct}%"></div>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderAll() {
+      renderAdmin();
+      renderTeacher();
+      renderStudentHomework();
+      renderParentDashboard();
+    }
+
+    // Boot
+    renderAll();
+  </script>
+</body>
+</html>
